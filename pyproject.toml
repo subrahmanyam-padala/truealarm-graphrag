@@ -1,0 +1,17 @@
+[project]
+name = "truealarm-graphrag"
+version = "0.1.0"
+description = "TrueAlarm datasheet question answering service"
+requires-python = ">=3.11,<3.13"
+dynamic = ["dependencies"]
+
+[tool.setuptools.dynamic]
+dependencies = {file = ["requirements.txt"]}
+
+[tool.setuptools.packages.find]
+include = ["app*", "ui*"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-ra"
+markers = ["integration: requires a configured, running Neo4j instance"]

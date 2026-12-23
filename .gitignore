@@ -1,0 +1,56 @@
+# Local settings and credentials
+.env
+.env.*
+!.env.example
+*.env
+*.pem
+*.key
+*.p12
+*.pfx
+*.crt
+*.jks
+.secrets/
+secrets/
+credentials*.json
+service-account*.json
+.streamlit/secrets.toml
+.aws/
+
+# Python environments, builds and tools
+.venv/
+venv/
+__pycache__/
+*.py[cod]
+*.egg-info/
+build/
+dist/
+.pytest_cache/
+pytest-cache-files-*/
+.mypy_cache/
+.ruff_cache/
+.tox/
+.coverage*
+htmlcov/
+coverage.xml
+.ipynb_checkpoints/
+.cache/
+*.log
+logs/
+
+# Private source document and derived artifacts
+1-S4098-0019.pdf
+/data/raw/*
+/data/processed/*
+/data/indexes/*
+!/data/*/.gitkeep
+*.faiss
+*.npy
+*.npz
+
+# Editor and OS files
+.idea/
+.vscode/*
+!.vscode/settings.json
+.DS_Store
+Thumbs.db
+*.swp
