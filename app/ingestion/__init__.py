@@ -1,1 +1,1 @@
-"""Reserved for document ingestion."""
+"""Local, page-aware PDF ingestion and evidence generation."""

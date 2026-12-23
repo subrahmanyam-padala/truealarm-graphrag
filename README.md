@@ -6,9 +6,10 @@ identifiers, specifications and compatibility information can span prose and
 tables. The planned system will preserve these relationships and their sources
 so readers can check an answer against the document.
 
-**Milestone 1** provides a FastAPI service, a Streamlit status page and a Neo4j
-connection. It runs without a Gemini key, a model download or a PDF. See the
-[build tracker](docs/BUILD_STATE.md) for verification results and open issues.
+**Milestone 2** adds local PDF ingestion and page-cited evidence to the existing
+FastAPI, Streamlit and Neo4j foundation. Ingestion runs without any services,
+Gemini credentials or model downloads. The status page still displays service
+health. See the [build tracker](docs/BUILD_STATE.md) for measured results.
 
 ## Windows PowerShell setup
 
@@ -82,14 +83,54 @@ Keep the original document private. The local copy belongs in
 docker compose config --quiet
 ```
 
-The default pytest run skips the integration test unless explicitly enabled.
-The setup check only tests database connectivity when passed `--neo4j`.
+The default pytest run skips both opt-in integration tests. The setup check
+only tests database connectivity when passed `--neo4j`.
+
+### Ingest a PDF locally
+
+Existing Milestone 1 environments need the two new requirements. Run the
+installation commands above using the existing interpreter. The default command
+reads `PDF_PATH` and publishes to `DATA_DIR/processed/<document_id>/`.
+
+```powershell
+.\.venv\Scripts\python.exe scripts\ingest_pdf.py
+
+# Equivalent explicit paths and chunking defaults
+.\.venv\Scripts\python.exe scripts\ingest_pdf.py --pdf .\data\raw\1-S4098-0019.pdf --output-dir .\data\processed --target-tokens 450 --overlap-tokens 40
+```
+
+The CLI prints the destination, counts, warnings and elapsed seconds. A failure
+returns exit code 1. Use a private output directory. Git ignores the default data paths and
+generated document folders in this repository. Run one writer per document
+at a time and keep unrelated files outside its generated directory.
+
+| UTF-8 artifact | Contents |
+| --- | --- |
+| `manifest.json` | Completion status, counts, warnings and SHA-256 hashes of the other six files |
+| `metadata.json` | Source identity, PDF properties, page count and printed revision |
+| `pages.json` | Raw and cleaned page text, classified text blocks and image bounds |
+| `tables.json` | Numbered tables, page fragments, cell geometry, row values and scoped notes |
+| `chunks.json` | Stable, page-local narrative and table-row evidence with citation coordinates |
+| `full_text.txt` | Raw page text separated by form feeds |
+| `extraction_report.json` | Per-page and per-table statistics and extraction warnings |
+
+Review flagged image regions and ambiguous readings against the original.
+See the [ingestion design](docs/ARCHITECTURE.md) for reading order, table
+continuations, note matching and chunk-size conventions. The private PDF
+test validates the supplied revision, all nine tables, six requested facts
+and repeatability. It writes only to pytest's temporary directory.
+
+```powershell
+$env:RUN_PDF_TESTS = "1"
+try { .\.venv\Scripts\python.exe -m pytest -q -m integration tests\test_ingestion_pipeline.py }
+finally { Remove-Item Env:RUN_PDF_TESTS }
+```
 
 ### 4. Start Neo4j Community
 
 Use Docker Desktop with Linux containers and adequate free space on the drive
-that holds its disk image. See [the local storage issue](docs/BUILD_STATE.md)
-before pulling the image on this machine.
+that holds its disk image. The [build tracker](docs/BUILD_STATE.md)
+records the earlier storage issue and outstanding Docker check.
 
 ```powershell
 docker desktop start
@@ -137,12 +178,14 @@ Python services.
 app/
   config.py, main.py, schemas.py   Settings, HTTP service and response types
   graph/connection.py              Neo4j driver lifecycle and connectivity
-  ingestion/, retrieval/, qa/      Reserved modules
+  ingestion/                       Local PDF parsing, evidence and persistence
+  retrieval/, qa/                  Reserved modules
 ui/streamlit_app.py                Backend and database status
 data/raw/, processed/, indexes/    Private local files under data/
 docs/                              Architecture and milestone tracker
 evaluation/                        Reserved for quality evaluation
 scripts/verify_setup.py            Installation checks
+scripts/ingest_pdf.py              Local ingestion CLI
 tests/                             Offline and opt-in live tests
 docker-compose.yml                 Neo4j Community service
 requirements.txt, pyproject.toml   Dependencies, Python and pytest settings
@@ -150,15 +193,15 @@ requirements.txt, pyproject.toml   Dependencies, Python and pytest settings
 ```
 
 The current stack uses Python, Pydantic Settings, FastAPI, Uvicorn, Streamlit,
-HTTPX, the Neo4j Python driver, Cypher, Docker Compose and pytest. Planned
-components appear in the [architecture](docs/ARCHITECTURE.md). Their dependencies
+HTTPX, PyMuPDF, pdfplumber, the Neo4j Python driver, Cypher, Docker Compose
+and pytest. Planned components appear in the [architecture](docs/ARCHITECTURE.md). Their dependencies
 are deferred until needed.
 
-## Proposed milestones
+## Milestones
 
 1. Environment, configuration, service health and database connectivity.
-2. With approval, extract page-aware text and tables using PyMuPDF and pdfplumber.
-3. Model entities, relationships and source provenance in Neo4j.
+2. Page-aware extraction, table reconstruction, validation and evidence chunking.
+3. After approval, model entities, relationships and source provenance in Neo4j.
 4. Combine Sentence Transformers vector search with Cypher retrieval.
 5. Generate cited answers using Gemini through the Google Gen AI SDK.
 6. Evaluate answer grounding, retrieval quality and failure cases.

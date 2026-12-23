@@ -1,4 +1,4 @@
-"""Verify the Milestone 1 installation without reading document content."""
+"""Verify the project installation without reading document content."""
 
 import argparse
 import sys
@@ -13,6 +13,11 @@ app/graph/__init__.py app/ingestion/__init__.py app/retrieval/__init__.py
 app/qa/__init__.py ui/__init__.py ui/streamlit_app.py scripts/verify_setup.py
 docs/ARCHITECTURE.md docs/BUILD_STATE.md tests/__init__.py tests/test_config.py
 tests/test_health.py tests/test_graph_connection.py tests/conftest.py
+app/ingestion/models.py app/ingestion/validator.py app/ingestion/pdf_parser.py
+app/ingestion/table_extractor.py app/ingestion/chunker.py app/ingestion/storage.py
+app/ingestion/pipeline.py scripts/ingest_pdf.py tests/pdf_fixtures.py
+tests/test_pdf_validator.py tests/test_pdf_parser.py tests/test_table_extractor.py
+tests/test_chunker.py tests/test_ingestion_pipeline.py
 """.split()
 DIRECTORIES = ("data/raw", "data/processed", "data/indexes", "evaluation")
 
@@ -56,7 +61,7 @@ def main() -> int:
         return 1
     print("Settings OK")
     if not settings.pdf_path.is_file():
-        print("Optional PDF absent. Milestone 1 does not require it.")
+        print("PDF absent. Supply a PDF to run ingestion.")
     if args.neo4j:
         graph = Neo4jConnection(settings)
         try:
