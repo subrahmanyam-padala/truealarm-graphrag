@@ -1,5 +1,6 @@
 """HTTP entry point for the TrueAlarm service."""
 
+import asyncio
 import json
 import logging
 from collections.abc import AsyncIterator
@@ -13,6 +14,10 @@ from fastapi.responses import JSONResponse
 from app.config import Settings, get_settings
 from app.graph.connection import Neo4jConnection
 from app.schemas import Health, ServiceInfo
+from app.runtime import Runtime
+from app.routes import router, service_error, invalid_request
+from app.qa.models import ServiceError
+from fastapi.exceptions import RequestValidationError
 
 logger = logging.getLogger("app.main")
 
@@ -45,19 +50,29 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     async def lifespan(api: FastAPI) -> AsyncIterator[None]:
         configure_logging(config.log_level)
         api.state.graph = Neo4jConnection(config)
-        logger.info("API started")
+        runtime = Runtime(config, api.state.graph)
+        api.state.runtime = runtime
         try:
+            await asyncio.to_thread(runtime.start)
+            logger.info("API started")
             yield
         finally:
-            api.state.graph.close()
+            try:
+                await asyncio.to_thread(runtime.close)
+            finally:
+                await asyncio.to_thread(api.state.graph.close)
             logger.info("API stopped")
 
     api = FastAPI(
         title=config.app_name,
         version="0.1.0",
-        description="Service information and Neo4j readiness for TrueAlarm GraphRAG.",
+        description="Cited answers, retrieval and bounded graph views for TrueAlarm.",
         lifespan=lifespan,
     )
+
+    api.include_router(router)
+    api.add_exception_handler(ServiceError, service_error)
+    api.add_exception_handler(RequestValidationError, invalid_request)
 
     @api.exception_handler(Exception)
     async def internal_error(request: Request, error: Exception) -> JSONResponse:
@@ -71,10 +86,15 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     @api.get("/health", responses={503: {"model": Health, "description": "Degraded"}})
     def health(response: Response) -> Health:
         response.headers["Cache-Control"] = "no-store"
-        if api.state.graph.verify_connectivity():
-            return Health(status="healthy", neo4j="connected")
-        response.status_code = 503
-        return Health(status="degraded", neo4j="unavailable")
+        connected = api.state.graph.verify_connectivity()
+        details = api.state.runtime.readiness(connected)
+        if not connected:
+            response.status_code = 503
+        return Health(
+            status="healthy" if connected else "degraded",
+            neo4j="connected" if connected else "unavailable",
+            **details,
+        )
 
     return api
 

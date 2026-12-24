@@ -314,3 +314,109 @@ finally { Remove-Item Env:RUN_NEO4J_TESTS }
 ```
 
 The [README](../README.md) contains the application startup commands.
+
+
+## Milestone 5 implementation and verification
+
+**24 December 2026.** Implemented the bounded Gemini QA service and FastAPI
+routes over the existing private PDF, 64-record vector index and validated
+Neo4j graph.
+
+- `POST /ask` uses M4 retrieval and only allows Gemini to select complete
+  wordings bound to verified facts and retrieved source aliases. It validates
+  required claims, source mappings and citation metadata locally. Failed
+  validation allows one regeneration. Prompt injection is rejected before
+  retrieval or generation.
+- `POST /retrieve` supports all four M4 modes without Gemini. `GET /graph`
+  returns a bounded verified subgraph. `GET /health` checks the source, index,
+  encoder, live Neo4j inventory and Gemini model discovery without generating
+  text.
+- The configured `gemini-helium` model was discovered, but repeated provider
+  HTTP 429 responses blocked live answer verification. The account list also
+  exposed `gemini-3.5-flash-lite`; a real structured answer completed with
+  that model and passed claim and citation validation. The active `.env` uses
+  it. A later attempt to repeat the 12 cases encountered connection failures
+  during startup and HTTP 503 after model discovery timed out.
+- A 12-case live API sweep returned HTTP 200 for every request. It exercised
+  temperature, protocol restriction, supervised relay support, incompatibility,
+  humidity, transmission interval, two-hop paths, configuration power,
+  missing price, identifier ambiguity and prompt injection. The first sweep
+  exposed a mistyped SKU, excessive comparison detail and a malformed
+  qualifier character. The correct SKU was confirmed against the local graph;
+  grounding now combines the two requested power facts into one answer and
+  sources protocol qualifications from their cited lines.
+- Direct local graph checks confirmed both multi-hop paths. The final
+  acceptance run below covers the three outstanding live cases.
+- The API returned safe abstentions for unsupported price and prompt-override
+  queries. The unresolved 2098-9739/2098-9737 identifiers were disclosed as
+  separate source mentions. Citations carry the retrieved page and table
+  metadata, with validation marked passed on successful answers.
+- Generated live case records and SDK data are ignored. No graph or index
+  rebuild, Git staging, commit or push was performed.
+
+### Milestone 5 final acceptance
+
+**24 December 2026.** All three outstanding cases returned validated answers
+on `gemini-3.5-flash-lite`. The full offline suite passed. The checks used
+fresh FastAPI instances with the application lifespan, real Neo4j, the
+persisted vector index and live Gemini requests through `POST /ask` in hybrid
+mode. The sandboxed model discovery timed out. With network access, discovery
+succeeded and the health endpoint reported QA ready. The acceptance run set
+provider retries to zero for the test process and allowed one regeneration
+per request for invalid output. No HTTP 429 occurred in this run.
+
+| Case | Verified answer and citation | Total time | Input / output tokens |
+| --- | --- | ---: | ---: |
+| 2. Control units | 4098-9734 supports only IDNet on 4100ES, 4010ES and 4007ES. Page 4, Table 4, row 5 and its footnote. | 4,887.754 ms | 484 / 99 |
+| 9. Supervised relay power | 4098-9791 with 2098-9737 requires a separate 24 VDC supply. 4098-9780 with 4098-9860 needs no separate power. Page 2, supervised relay bases. | 2,202.818 ms | 492 / 122 |
+| 3. Corrected relay SKU | Base 4098-9791 supports supervised relay 2098-9737. Page 2 and page 4, Table 3, row 5. | 2,540.208 ms | 1,291 / 136 |
+
+The first request for case 3 returned HTTP 502 `claim_validation_failed`
+after one regeneration, with empty claims and citations. One diagnostic
+retry rejected a draft that listed only one of the two required sources.
+The single regeneration supplied both and passed. The table reports the
+successful request, including its regeneration. The original failure took
+3,183.356 ms and used 1,291 input and 102 output tokens. The two private
+response records are `data/qa/m5-acceptance.json` and `data/qa/m5-relay-retry.json`.
+
+The PDF SHA-256 matched the ingestion record. All four returned citations
+matched the stored evidence IDs, document, file, pages, tables and rows.
+Visual review of pages 2, 4 and 5 confirmed the claims. The power answer
+cites page 2 and covers separate supply requirements. Page 5 independently
+confirms the 18–32 VDC coil range, nominal 24 VDC, in Table 7 and power
+from communications in Table 8. Those details are absent from the answer.
+The relay answer covers relay support. The separate 2120 CDT exclusion is
+printed alongside the base on pages 2 and 4.
+
+**Offline suite.** Windows denied access to pytest's private subdirectory
+in the sandbox even with a fresh project-local path. Running with access
+to that directory resolved the error. The following PowerShell commands
+produced **95 passed, 8 integration tests deselected in 5.73 seconds**.
+
+```powershell
+$qaTemp = New-Item -ItemType Directory -Path (Join-Path (Resolve-Path .venv).Path ("qa-" + [guid]::NewGuid().ToString("N")))
+$env:TEMP = $qaTemp.FullName
+$env:TMP = $qaTemp.FullName
+$env:PYTHONUTF8 = '1'
+.\.venv\Scripts\python.exe -m pytest -q --tb=short -m "not integration" --basetemp (Join-Path $qaTemp.FullName 'suite')
+```
+
+**API and Git checks.** Root, Swagger, OpenAPI, health and the SKU-filtered
+graph returned HTTP 200. The graph respected the requested five nodes and
+four edges. All four retrieval modes returned `evidence_found`. An empty
+question and a graph limit of 101 returned HTTP 422. Git ignored the local
+settings, PDF, derived data, QA responses and page renders. A scan of 99
+readable Git-visible files found neither configured secret value. Git
+reported an access warning for the old `.pytest_tmp/milestone5/` directory.
+No files were staged.
+
+Known limitations include lexical injection detection, whole-wording matching
+in place of general semantic entailment, a single source document, intermittent
+provider availability and occasional incomplete citation selections. The full design and endpoint contract are in
+[ANSWER_GENERATION.md](ANSWER_GENERATION.md) and [API_REFERENCE.md](API_REFERENCE.md).
+
+### Milestone 6 recommendation
+
+Build a stateless frontend over `/ask`, `/retrieve`, `/graph` and
+`/health`. Make ambiguity, abstention, qualifications and citations
+visible, and display only graph paths returned by the verified API.

@@ -24,6 +24,21 @@ class ExtractionError(RuntimeError):
     """Safe to report without exposing request bodies, URLs or credentials."""
 
 
+def resolve_model(models, requested: str) -> str:
+    """Require an exact API ID or one unambiguous account display name."""
+    allowed = {
+        m.name.removeprefix("models/"): m.display_name
+        for m in models
+        if m.name and "generateContent" in (m.supported_actions or [])
+    }
+    if requested in allowed:
+        return requested
+    matches = [name for name, display in allowed.items() if display == requested]
+    if len(matches) == 1:
+        return matches[0]
+    raise ExtractionError("Configured Gemini model unavailable or ambiguous")
+
+
 class GeminiClient:
     def __init__(
         self,
@@ -49,22 +64,7 @@ class GeminiClient:
         )
         try:
             models = self._retry(lambda: list(self.sdk.models.list()))
-            allowed = {
-                m.name.removeprefix("models/"): m.display_name
-                for m in models
-                if m.name and "generateContent" in (m.supported_actions or [])
-            }
-            matches = [
-                name for name, display in allowed.items() if display == requested
-            ]
-            if requested in allowed:
-                self.model = requested
-            elif len(matches) == 1:
-                self.model = matches[0]
-            else:
-                raise ExtractionError(
-                    "Configured Gemini model unavailable or ambiguous"
-                )
+            self.model = resolve_model(models, requested)
         except Exception:
             self.close()
             raise

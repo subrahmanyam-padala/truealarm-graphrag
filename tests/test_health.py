@@ -12,6 +12,12 @@ from app.main import create_app
 pytestmark = pytest.mark.anyio
 
 
+@pytest.fixture(autouse=True)
+def no_private_resources(monkeypatch):
+    # Health contract tests simulate missing QA resources without loading the local model.
+    monkeypatch.setattr("app.runtime.Runtime.start", lambda self: None)
+
+
 @pytest.fixture
 def anyio_backend() -> str:
     return "asyncio"
@@ -57,7 +63,10 @@ async def test_health_and_lifespan(
         async with client_for(create_app(Settings())) as client:
             result = await client.get("/health")
             assert result.status_code == code
-            assert result.json() == {
+            body = result.json()
+            assert body["qa_ready"] is False
+            assert body["gemini_configured"] is False
+            assert {key: body[key] for key in ("status", "application", "neo4j")} == {
                 "status": status,
                 "application": "available",
                 "neo4j": database,

@@ -64,4 +64,5 @@ Thumbs.db
 
 # Local graph extraction, review records and model responses
 /data/graph/
+/data/qa/
 .graph-cache/

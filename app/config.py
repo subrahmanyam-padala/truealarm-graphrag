@@ -34,6 +34,14 @@ class Settings(BaseSettings):
 
     gemini_api_key: SecretStr = SecretStr("")
     gemini_model: str = ""
+    qa_max_question_length: int = Field(1000, ge=1, le=1000)
+    qa_max_context_tokens: int = Field(4000, ge=256, le=16000)
+    qa_max_output_tokens: int = Field(1200, ge=128, le=4096)
+    qa_temperature: float = Field(0.1, ge=0, le=1)
+    qa_request_timeout_seconds: int = Field(60, ge=1, le=120)
+    qa_max_retries: int = Field(2, ge=0, le=3)
+    qa_max_concurrent_requests: int = Field(2, ge=1, le=8)
+    qa_enable_diagnostics: bool = True
     embedding_model: str = Field(
         "sentence-transformers/all-MiniLM-L6-v2", pattern=r"^[\w-]+/[\w.-]+$"
     )

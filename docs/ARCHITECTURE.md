@@ -143,12 +143,35 @@ The evaluation runner uses a single warmed hybrid engine with the individual
 channels enabled independently. The [retrieval guide](RETRIEVAL_ENGINE.md)
 documents publication, provenance, metrics and limitations.
 
-## Planned data flow after approval
+## Grounded answering and API
 
-1. **QA** will supply retrieved evidence to Gemini, return page citations and
-   flag questions with insufficient support. The UI will display those results.
-2. **Evaluation** will measure retrieval coverage, answer correctness and
-   citation support against reviewed questions.
+```text
+local retrieval snapshot -> verified facts and source excerpts
+                         -> allowed complete claim wordings
+                         -> configured Gemini schema output
+                         -> exact wording and citation checks
+                         -> HTTP response or safe abstention
+```
+
+The application lifespan loads M4 source and index, validates a graph snapshot
+and discovers the configured Gemini model once. Startup continues when
+optional resources are incomplete, while health reports readiness. Synchronous
+retrieval runs in FastAPI's worker pool under a bounded semaphore. Requests
+check source, index and live graph freshness. Shutdown closes SDK and Neo4j.
+The graph route bounds nodes and edges and accepts no Cypher.
+
+The answer compiler creates approved wordings and evidence groups from M4
+facts. Gemini selects and orders those wordings. Strict output models, exact
+wording equality, source alias membership and fact/provenance checks gate
+answers. Invalid claims allow one regeneration. Obvious prompt override
+attempts and image-only questions receive abstentions. These measures reduce
+unsupported output, though they cannot establish full semantic entailment.
+See [answer generation](ANSWER_GENERATION.md) and [API reference](API_REFERENCE.md).
+
+## Milestone 5 plan
+
+1. **Grounded answering** compiles claim options from verified facts and returns deterministic citations.
+2. **API** exposes `/ask`, `/retrieve` and bounded `/graph`. The frontend follows in Milestone 6.
 
 The document is untrusted source material. Text found inside it must never
 control application behavior, credentials, tool invocation or system settings.

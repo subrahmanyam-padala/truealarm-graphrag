@@ -240,7 +240,30 @@ evidence count for one retrieval. The CLI emits JSON with whole excerpts.
 Keep console exports private. The [retrieval guide](docs/RETRIEVAL_ENGINE.md)
 includes test flags, data locations and metric definitions.
 
-### 7. Start FastAPI
+### 7. Start FastAPI with grounded question answering
+
+The backend opens the verified source, local vector index, checked graph
+snapshot and configured Gemini model during startup. No model-generation call
+is made by health checks. See the [API reference](docs/API_REFERENCE.md) and
+[answer-generation guide](docs/ANSWER_GENERATION.md).
+
+```powershell
+$python = ".\.venv\Scripts\python.exe"
+& $python -m app.main
+
+# In a second terminal
+$body = @{ question = "Which supervised relay is supported by 4098-9791?"; mode = "hybrid" } | ConvertTo-Json
+Invoke-RestMethod -Uri "http://127.0.0.1:8000/ask" -Method Post -ContentType "application/json" -Body $body
+$body = @{ query = "What is the humidity range?"; mode = "keyword" } | ConvertTo-Json
+Invoke-RestMethod -Uri "http://127.0.0.1:8000/retrieve" -Method Post -ContentType "application/json" -Body $body
+Invoke-RestMethod "http://127.0.0.1:8000/graph?sku=4098-9791&node_limit=20&edge_limit=30"
+```
+
+Swagger is at [127.0.0.1:8000/docs](http://127.0.0.1:8000/docs).
+A configured but rate-limited model makes answer readiness false. See
+[health and error details](docs/API_REFERENCE.md).
+
+### 8. Start Streamlit
 
 ```powershell
 .\.venv\Scripts\python.exe -m app.main
@@ -301,6 +324,6 @@ are deferred until needed.
 2. Page-aware extraction, table reconstruction, validation and evidence chunking.
 3. Model entities, conditional facts and source provenance in Neo4j.
 4. Retrieve evidence with Sentence Transformers, BM25 and directed graph paths.
-5. Generate cited answers using Gemini through the Google Gen AI SDK.
-6. Plan the user-facing workflow after approval.
-7. Evaluate end-to-end answers, citation accuracy and failure cases.
+5. Generate grounded answers from verified GraphRAG context and local citations.
+6. Build the user interface over these APIs in Milestone 6.
+7. Evaluate answer correctness, citations and abstention on broader reviewed datasets.

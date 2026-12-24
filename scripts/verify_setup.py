@@ -28,7 +28,7 @@ app/retrieval/vector_index.py app/retrieval/embeddings.py app/retrieval/keyword_
 app/retrieval/query_analyzer.py app/retrieval/entity_matcher.py app/retrieval/ranker.py
 app/retrieval/graph_retriever.py app/retrieval/context_builder.py
 scripts/build_index.py scripts/inspect_index.py scripts/retrieve.py
-evaluation/questions.py evaluation/evaluate_retrieval.py docs/RETRIEVAL_ENGINE.md
+evaluation/questions.py evaluation/evaluate_retrieval.py docs/RETRIEVAL_ENGINE.md docs/ANSWER_GENERATION.md docs/API_REFERENCE.md
 """.split()
 DIRECTORIES = ("data/raw", "data/processed", "data/indexes", "evaluation")
 
@@ -70,6 +70,8 @@ def main() -> int:
     sys.path.insert(0, str(ROOT))
     from app.config import Settings
     from app.graph.connection import Neo4jConnection
+    from app.qa.generator import Generator
+    from app.qa.models import ServiceError
 
     try:
         settings = Settings()
@@ -79,6 +81,14 @@ def main() -> int:
     print("Settings OK")
     if not settings.pdf_path.is_file():
         print("PDF absent. Supply a PDF to run ingestion.")
+    if settings.gemini_api_key.get_secret_value() and settings.gemini_model:
+        try:
+            client = Generator(settings)
+            print(f"Gemini model confirmed ({client.model})")
+            client.close()
+        except ServiceError as exc:
+            print(f"Gemini model unavailable ({exc.code})")
+            return 1
     if args.neo4j:
         graph = Neo4jConnection(settings)
         try:

@@ -1,1 +1,1 @@
-"""Reserved for cited question answering."""
+"""Grounded, stateless question answering."""
