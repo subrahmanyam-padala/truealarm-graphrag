@@ -12,6 +12,8 @@ app/__init__.py app/config.py app/main.py app/schemas.py app/graph/connection.py
 app/graph/__init__.py app/ingestion/__init__.py app/retrieval/__init__.py
 app/qa/__init__.py ui/__init__.py ui/streamlit_app.py scripts/verify_setup.py
 docs/ARCHITECTURE.md docs/BUILD_STATE.md tests/__init__.py tests/test_config.py
+docs/FRONTEND_GUIDE.md .streamlit/config.toml tests/test_ui.py
+ui/api_client.py ui/state.py ui/sources.py ui/assistant.py ui/styles.py ui/graph_view.py ui/views.py
 tests/test_health.py tests/test_graph_connection.py tests/conftest.py
 app/ingestion/models.py app/ingestion/validator.py app/ingestion/pdf_parser.py
 app/ingestion/table_extractor.py app/ingestion/chunker.py app/ingestion/storage.py

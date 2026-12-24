@@ -16,7 +16,7 @@ named volume. The database ports are available only on loopback.
 | `app/main.py` | Build the FastAPI app, configure JSON application logs, own the driver lifecycle and expose service health. |
 | `app/schemas.py` | Define public metadata and health response models used by the API and UI. |
 | `app/graph/connection.py` | Own the Neo4j driver, bound connection acquisition and open one short session per probe. |
-| `ui/streamlit_app.py` | Read backend health via HTTP and display independent backend and database outcomes. |
+| `ui/streamlit_app.py` | Route five Streamlit views and manage session-local health and navigation. |
 | `scripts/verify_setup.py` | Verify installation and, on request, live connectivity. |
 | `tests/` | Exercise configuration, HTTP contracts and driver behavior with mock dependencies. Private PDF, stored graph, Gemini and Neo4j checks are independently opt-in. |
 
@@ -168,10 +168,19 @@ attempts and image-only questions receive abstentions. These measures reduce
 unsupported output, though they cannot establish full semantic entailment.
 See [answer generation](ANSWER_GENERATION.md) and [API reference](API_REFERENCE.md).
 
-## Milestone 5 plan
+## Streamlit frontend
 
-1. **Grounded answering** compiles claim options from verified facts and returns deterministic citations.
-2. **API** exposes `/ask`, `/retrieve` and bounded `/graph`. The frontend follows in Milestone 6.
+The [frontend guide](FRONTEND_GUIDE.md) describes the UI and its data sources.
+`ui/api_client.py` validates HTTP responses with the public Pydantic contracts.
+The assistant consumes a queued turn once. Each turn holds its own question,
+mode and answer metadata. The retrieval lab uses four retrieval-only calls.
+Plotly renders bounded graph facts and the saved benchmark.
+
+`ui/sources.py` checks the configured PDF digest, ingestion manifest and
+evidence coordinates before displaying an excerpt with its original page.
+The browser receives only the rendered page. The Streamlit process reads
+local metadata and reports. FastAPI owns the embedding model, Neo4j connection
+and Gemini client.
 
 The document is untrusted source material. Text found inside it must never
 control application behavior, credentials, tool invocation or system settings.

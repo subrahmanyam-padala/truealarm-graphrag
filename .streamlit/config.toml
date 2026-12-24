@@ -1,0 +1,39 @@
+[server]
+address = "127.0.0.1"
+headless = true
+runOnSave = true
+
+[browser]
+gatherUsageStats = false
+
+[client]
+showErrorDetails = "none"
+toolbarMode = "minimal"
+
+[theme]
+base = "dark"
+font = "sans serif"
+baseRadius = "medium"
+showWidgetBorder = true
+
+[theme.dark]
+backgroundColor = "#0e1524"
+secondaryBackgroundColor = "#182335"
+textColor = "#edf3fa"
+primaryColor = "#2ad7c5"
+borderColor = "#35445b"
+
+[theme.dark.sidebar]
+backgroundColor = "#131d2e"
+secondaryBackgroundColor = "#1d2c41"
+
+[theme.light]
+backgroundColor = "#f9fbfe"
+secondaryBackgroundColor = "#e9f0f8"
+textColor = "#132039"
+primaryColor = "#00796f"
+borderColor = "#c8d6e4"
+
+[theme.light.sidebar]
+backgroundColor = "#eef4fa"
+secondaryBackgroundColor = "#ffffff"

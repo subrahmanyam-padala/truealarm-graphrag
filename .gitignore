@@ -25,6 +25,8 @@ __pycache__/
 build/
 dist/
 .pytest_cache/
+.pytest_tmp/
+/docs/screenshots/
 pytest-cache-files-*/
 .mypy_cache/
 .ruff_cache/

@@ -1,6 +1,55 @@
 # Build state
 
-**24 December 2026 · Milestone 4 complete.** Local retrieval and citation
+**24 December 2026 · Milestone 6 complete.** The [frontend guide](FRONTEND_GUIDE.md)
+describes the Streamlit application and its local data sources.
+
+## Milestone 6 verification
+
+- Reused the existing Python 3.12 environment, healthy Neo4j container and
+  persisted index. FastAPI on port 8000 reported ready with
+  `gemini-3.5-flash-lite`. Streamlit on port 8501 returned `ok` from
+  `/_stcore/health`. Installed Plotly 7.3.0 for the UI and Playwright 1.66.1
+  for local browser verification. The pip dependency check passed.
+- **114 offline tests passed, eight integration tests deselected in 15.36 s.**
+  This includes 95 earlier tests and 19 UI tests. Used the project-local
+  temporary directory procedure from Milestone 5. Streamlit AppTest caught
+  a navigation state write on typed input. The fix passed the suite and
+  a fresh browser session. Live checks used the existing HTTP API.
+- Chrome at 1340 × 930 and 390 × 844 showed the assistant, responsive
+  answer diagrams and navigation. Checked both themes, conversation reset,
+  citation expansion, the original page 4 preview and diagnostics controls.
+  An isolated frontend pointed at an unused local port displayed the backend
+  outage message. The healthy service remained available.
+- A live answer linked base 4098-9791 to supervised relay 2098-9737 with
+  page 2 and page 4, Table 3, row 5. The 4098-9734 question returned both
+  paths through bases 4098-9791 and 4098-9780 and retained the IDNet
+  restriction. The price question abstained. The 2098-9739 question
+  displayed an ambiguity notice with separate references to Tables 1 and 5.
+- The initial graph contained nine nodes and 12 directed facts. Filtering
+  to SUPPORTS_RELAY showed two edges. Reviewed node inspection and reset.
+  Grouped parallel labels and shortened configuration labels after visual
+  inspection. The full canonical IDs remain in the fact details.
+- Retrieval Lab returned eight hybrid, eight vector, eight keyword and
+  two graph evidence records for the relay question. Graph and hybrid
+  each returned one fact and one path. The comparison uses only /retrieve.
+  Checked the saved benchmark, development and held-out controls, grouped
+  recall and precision bars, document page preview and SKU search.
+- Local build records displayed six pages, nine tables, 64 evidence chunks,
+  384 dimensions, 101 entities, 206 verified facts, 372 nodes and 1,422
+  relationships. Health and local build counts use separate sources.
+- Actual screenshots are private under `docs/screenshots/`. Git ignored
+  screenshots, the source PDF, local settings, generated records and
+  evaluation artifacts. A scan of 109 readable Git-visible files found no
+  matches for either configured secret. No files were staged or committed.
+
+The graph can become crowded at high limits. The answer response provides
+cited evidence counts only. The benchmark describes retrieval on a single
+datasheet. For Milestone 7, use fresh reviewed questions to measure answer
+correctness, evidence support, qualifications and abstention across modes.
+
+## Milestone 4 historical record
+
+Local retrieval and citation
 construction are implemented and tested. See the [retrieval guide](RETRIEVAL_ENGINE.md)
 for the full comparison, example paths, settings and reproduction commands.
 

@@ -25,6 +25,8 @@ class Settings(BaseSettings):
     app_env: str = Field("development", min_length=1)
     app_host: str = "127.0.0.1"
     app_port: int = Field(8000, ge=1, le=65535)
+    backend_base_url: str | None = None
+    ui_request_timeout_seconds: int = Field(120, ge=1, le=600)
     log_level: Literal["DEBUG", "INFO", "WARNING", "ERROR", "CRITICAL"] = "INFO"
 
     neo4j_uri: str = "bolt://localhost:7687"
@@ -71,6 +73,18 @@ class Settings(BaseSettings):
     @classmethod
     def validate_host(cls, value: str) -> str:
         return value if value == "localhost" else str(ip_address(value))
+
+    @field_validator("backend_base_url")
+    @classmethod
+    def validate_backend(cls, value: str | None) -> str | None:
+        if not value:
+            return None
+        url = urlsplit(value)
+        if (url.scheme not in ("http", "https") or not url.hostname
+                or url.username is not None or url.port == 0
+                or url.query or url.fragment or url.path not in ("", "/")):
+            raise ValueError("Use an HTTP service URL without credentials")
+        return value.rstrip("/")
 
     @field_validator("neo4j_uri")
     @classmethod

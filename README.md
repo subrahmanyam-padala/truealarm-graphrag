@@ -1,15 +1,15 @@
 # TrueAlarm GraphRAG
 
-TrueAlarm GraphRAG will answer questions about the six-page TrueAlarm technical
-datasheet `1-S4098-0019.pdf` and cite the pages supporting each answer. Product
-identifiers, specifications and compatibility information can span prose and
-tables. The planned system will preserve these relationships and their sources
-so readers can check an answer against the document.
+TrueAlarm GraphRAG answers questions about the six-page TrueAlarm technical
+datasheet `1-S4098-0019.pdf`. Open a citation to compare the extracted evidence
+with the original PDF page. Explore verified relationships or compare retrieval
+methods in the [Streamlit interface](docs/FRONTEND_GUIDE.md).
 
 **Milestone 4** retrieves cited evidence and verified graph paths with a local
 MiniLM encoder, exact NumPy search, BM25 and Neo4j. The [retrieval guide](docs/RETRIEVAL_ENGINE.md)
 covers the four modes, evaluation results and limitations. Retrieval runs in
-Python and the CLI. Answer generation remains a future milestone.
+Python and the CLI. The [answer service](docs/ANSWER_GENERATION.md) validates
+Gemini's selections against the retrieved evidence.
 
 **Milestone 3** builds a local evidence-backed Neo4j graph from completed
 ingestion artifacts. Deterministic rules cover the selection charts and
@@ -263,12 +263,6 @@ Swagger is at [127.0.0.1:8000/docs](http://127.0.0.1:8000/docs).
 A configured but rate-limited model makes answer readiness false. See
 [health and error details](docs/API_REFERENCE.md).
 
-### 8. Start Streamlit
-
-```powershell
-.\.venv\Scripts\python.exe -m app.main
-```
-
 | URL | Meaning |
 | --- | --- |
 | [GET /](http://127.0.0.1:8000/) | API availability and metadata, independent of Neo4j |
@@ -282,9 +276,10 @@ Set-Location D:\truealarm-graphrag
 .\.venv\Scripts\python.exe -m streamlit run ui\streamlit_app.py --server.address=127.0.0.1 --browser.gatherUsageStats=false
 ```
 
-Visit [the status page](http://127.0.0.1:8501) and click **Refresh status** after
-starting or stopping the database. Press Ctrl+C in each terminal to stop the
-Python services.
+Open [TrueAlarm GraphRAG](http://127.0.0.1:8501). Choose a suggested question or
+type your own. Use **Refresh status** after changing backend availability.
+The [frontend guide](docs/FRONTEND_GUIDE.md) explains navigation, local data
+and browser verification. Press Ctrl+C in each terminal to stop the services.
 
 ## Layout and architecture
 
@@ -295,8 +290,8 @@ app/
   extraction/                      Rule extraction and Gemini corroboration
   ingestion/                       Local PDF parsing, evidence and persistence
   retrieval/                       Local search, graph paths, citation context
-  qa/                              Reserved for answer generation
-ui/streamlit_app.py                Backend and database status
+  qa/                              Grounded answer generation and validation
+ui/                                Streamlit views, API client and PDF previews
 data/raw/, processed/, indexes/    Private local files under data/
 docs/                              Architecture and milestone tracker
 evaluation/                        Reviewed questions and mode comparison
@@ -325,5 +320,5 @@ are deferred until needed.
 3. Model entities, conditional facts and source provenance in Neo4j.
 4. Retrieve evidence with Sentence Transformers, BM25 and directed graph paths.
 5. Generate grounded answers from verified GraphRAG context and local citations.
-6. Build the user interface over these APIs in Milestone 6.
+6. Explore answers, citations, graphs, retrieval and system status in Streamlit.
 7. Evaluate answer correctness, citations and abstention on broader reviewed datasets.
