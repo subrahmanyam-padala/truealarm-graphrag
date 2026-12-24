@@ -123,13 +123,31 @@ Completed ingestion -> integrity checks -> deterministic entities and facts
   [graph schema](KNOWLEDGE_GRAPH_SCHEMA.md) for cardinality, provenance,
   scope and Cypher examples.
 
+## Retrieval runtime
+
+```text
+validated chunks -> local MiniLM -> normalized NumPy matrix and atomic manifest
+                 -> BM25 term counts
+completed Neo4j graph -> managed read transaction -> checked directed adjacency
+query -> deterministic analysis -> independent channels -> weighted RRF
+      -> citation groups -> bounded retrieval record and JSON context
+```
+
+The CLI opens only the resources needed by its selected mode. The Python
+engine can be reused across requests. `app/graph/reader.py` reads a single
+document and revalidates its source links and rule coverage before traversal.
+A running engine uses that snapshot until reopened. The index and retrieval
+paths never write graph data. `app/retrieval/` keeps query intent, matching,
+search, graph exploration, ranking and context construction separate.
+The evaluation runner uses a single warmed hybrid engine with the individual
+channels enabled independently. The [retrieval guide](RETRIEVAL_ENGINE.md)
+documents publication, provenance, metrics and limitations.
+
 ## Planned data flow after approval
 
-3. **Retrieval** will combine graph traversal with semantic search over
-   source text. Local indexes belong in `data/indexes/`.
-4. **QA** will supply retrieved evidence to Gemini, return page citations and
+1. **QA** will supply retrieved evidence to Gemini, return page citations and
    flag questions with insufficient support. The UI will display those results.
-5. **Evaluation** will measure retrieval coverage, answer correctness and
+2. **Evaluation** will measure retrieval coverage, answer correctness and
    citation support against reviewed questions.
 
 The document is untrusted source material. Text found inside it must never

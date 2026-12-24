@@ -1,1 +1,1 @@
-"""Reserved for hybrid retrieval."""
+"""Local, citation-aware retrieval without answer generation."""

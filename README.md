@@ -6,6 +6,11 @@ identifiers, specifications and compatibility information can span prose and
 tables. The planned system will preserve these relationships and their sources
 so readers can check an answer against the document.
 
+**Milestone 4** retrieves cited evidence and verified graph paths with a local
+MiniLM encoder, exact NumPy search, BM25 and Neo4j. The [retrieval guide](docs/RETRIEVAL_ENGINE.md)
+covers the four modes, evaluation results and limitations. Retrieval runs in
+Python and the CLI. Answer generation remains a future milestone.
+
 **Milestone 3** builds a local evidence-backed Neo4j graph from completed
 ingestion artifacts. Deterministic rules cover the selection charts and
 technical statements. An optional Gemini pass proposes and corroborates
@@ -71,7 +76,8 @@ in `app/config.py`. Restart the applications after editing settings.
 | `APP_HOST`, `APP_PORT` | Local API bind address and port, also used by the UI |
 | `NEO4J_URI`, `NEO4J_USERNAME`, `NEO4J_PASSWORD`, `NEO4J_DATABASE` | Bolt connection, authentication and target database. Keep the default username and database for local Compose. |
 | `GEMINI_API_KEY`, `GEMINI_MODEL` | Required only with `--gemini`. Store the key in the ignored .env and select an available API model ID or its unique display name. |
-| `EMBEDDING_MODEL` | Reserved for later work. |
+| `EMBEDDING_MODEL`, `EMBEDDING_REVISION`, `EMBEDDING_DEVICE`, `EMBEDDING_BATCH_SIZE` | Local pinned Sentence Transformer, CPU and batches of 16 by default. |
+| `RETRIEVAL_MODE`, `VECTOR_TOP_K`, `KEYWORD_TOP_K`, `GRAPH_MAX_HOPS`, `GRAPH_MAX_PATHS`, `FINAL_TOP_K`, `RRF_K`, `MAX_CONTEXT_TOKENS` | [Retrieval settings](docs/RETRIEVAL_ENGINE.md) |
 | `DATA_DIR`, `PDF_PATH` | Independent paths resolved from the project root unless absolute |
 
 Keep the original document private. The local copy belongs in
@@ -210,7 +216,31 @@ finally {
 }
 ```
 
-### 6. Start FastAPI
+### 6. Index and retrieve evidence
+
+Use the existing ingestion artifacts and completed graph. The first index
+build downloads public model files to `data/models/`. Queries and source
+content stay local. Subsequent runs reuse the cache. Run on CPU with the
+default settings. No Gemini credentials are needed for retrieval.
+
+```powershell
+$python = ".\.venv\Scripts\python.exe"
+& $python scripts\build_index.py
+& $python scripts\inspect_index.py
+& $python scripts\retrieve.py --mode hybrid --query "Which supervised relay is supported by 4098-9791?"
+& $python scripts\retrieve.py --mode graph --query "Which supervised relays are connected through compatible bases for 4098-9734?" --context
+& $python scripts\retrieve.py --mode keyword --query "What is the general humidity range?"
+& $python scripts\retrieve.py --mode vector --query "How frequently do sensors transmit data?"
+& $python evaluation\evaluate_retrieval.py
+```
+
+Use `--document` with an ingestion directory or ID to disambiguate sources.
+Use `--rebuild` for full vector regeneration and `--top-k` to override the
+evidence count for one retrieval. The CLI emits JSON with whole excerpts.
+Keep console exports private. The [retrieval guide](docs/RETRIEVAL_ENGINE.md)
+includes test flags, data locations and metric definitions.
+
+### 7. Start FastAPI
 
 ```powershell
 .\.venv\Scripts\python.exe -m app.main
@@ -222,7 +252,7 @@ finally {
 | [GET /health](http://127.0.0.1:8000/health) | HTTP 200 when connected. HTTP 503 with application available and Neo4j unavailable during a database outage. |
 | [Swagger UI](http://127.0.0.1:8000/docs) | Interactive API documentation |
 
-### 7. Start Streamlit in a second PowerShell terminal
+### 8. Start Streamlit in a second PowerShell terminal
 
 ```powershell
 Set-Location D:\truealarm-graphrag
@@ -241,15 +271,19 @@ app/
   graph/                           Schema, driver, verification and Neo4j persistence
   extraction/                      Rule extraction and Gemini corroboration
   ingestion/                       Local PDF parsing, evidence and persistence
-  retrieval/, qa/                  Reserved modules
+  retrieval/                       Local search, graph paths, citation context
+  qa/                              Reserved for answer generation
 ui/streamlit_app.py                Backend and database status
 data/raw/, processed/, indexes/    Private local files under data/
 docs/                              Architecture and milestone tracker
-evaluation/                        Reserved for quality evaluation
+evaluation/                        Reviewed questions and mode comparison
 scripts/verify_setup.py            Installation checks
 scripts/ingest_pdf.py              Local ingestion CLI
 scripts/build_graph.py             Validation and graph construction
 scripts/inspect_graph.py           Read-only graph views
+scripts/build_index.py             Create or update private embeddings
+scripts/inspect_index.py           Verify persistence and compatibility
+scripts/retrieve.py                CLI retrieval and citations
 tests/                             Offline and opt-in live tests
 docker-compose.yml                 Neo4j Community service
 requirements.txt, pyproject.toml   Dependencies, Python and pytest settings
@@ -266,6 +300,7 @@ are deferred until needed.
 1. Environment, configuration, service health and database connectivity.
 2. Page-aware extraction, table reconstruction, validation and evidence chunking.
 3. Model entities, conditional facts and source provenance in Neo4j.
-4. After approval, combine Sentence Transformers vector search with Cypher retrieval.
+4. Retrieve evidence with Sentence Transformers, BM25 and directed graph paths.
 5. Generate cited answers using Gemini through the Google Gen AI SDK.
-6. Evaluate answer grounding, retrieval quality and failure cases.
+6. Plan the user-facing workflow after approval.
+7. Evaluate end-to-end answers, citation accuracy and failure cases.

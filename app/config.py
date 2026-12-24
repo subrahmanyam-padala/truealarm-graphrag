@@ -34,7 +34,22 @@ class Settings(BaseSettings):
 
     gemini_api_key: SecretStr = SecretStr("")
     gemini_model: str = ""
-    embedding_model: str = "sentence-transformers/all-MiniLM-L6-v2"
+    embedding_model: str = Field(
+        "sentence-transformers/all-MiniLM-L6-v2", pattern=r"^[\w-]+/[\w.-]+$"
+    )
+    embedding_revision: str = Field(
+        "1110a243fdf4706b3f48f1d95db1a4f5529b4d41", pattern=r"^[a-f0-9]{40}$"
+    )
+    embedding_device: Literal["cpu", "cuda"] = "cpu"
+    embedding_batch_size: int = Field(16, ge=1, le=128)
+    retrieval_mode: Literal["hybrid", "graph", "vector", "keyword"] = "hybrid"
+    vector_top_k: int = Field(10, ge=1, le=100)
+    keyword_top_k: int = Field(10, ge=1, le=100)
+    graph_max_hops: int = Field(2, ge=1, le=2)
+    graph_max_paths: int = Field(30, ge=1, le=100)
+    final_top_k: int = Field(8, ge=1, le=100)
+    rrf_k: int = Field(60, ge=1, le=1000)
+    max_context_tokens: int = Field(4000, ge=128, le=64000)
 
     data_dir: Path = Path("data")
     pdf_path: Path = Path("data/raw/1-S4098-0019.pdf")

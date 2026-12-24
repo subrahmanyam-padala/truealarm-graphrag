@@ -23,6 +23,12 @@ app/graph/repository.py app/graph/builder.py app/extraction/__init__.py
 app/extraction/normalizer.py app/extraction/rule_extractor.py app/extraction/prompts.py
 app/extraction/pipeline.py app/extraction/gemini_client.py scripts/build_graph.py
 scripts/inspect_graph.py docs/KNOWLEDGE_GRAPH_SCHEMA.md
+app/graph/reader.py app/retrieval/models.py app/retrieval/pipeline.py
+app/retrieval/vector_index.py app/retrieval/embeddings.py app/retrieval/keyword_search.py
+app/retrieval/query_analyzer.py app/retrieval/entity_matcher.py app/retrieval/ranker.py
+app/retrieval/graph_retriever.py app/retrieval/context_builder.py
+scripts/build_index.py scripts/inspect_index.py scripts/retrieve.py
+evaluation/questions.py evaluation/evaluate_retrieval.py docs/RETRIEVAL_ENGINE.md
 """.split()
 DIRECTORIES = ("data/raw", "data/processed", "data/indexes", "evaluation")
 
@@ -45,7 +51,13 @@ def main() -> int:
     for line in (ROOT / "requirements.txt").read_text(encoding="utf-8").splitlines():
         if not line.strip() or line.startswith("#"):
             continue
-        package, expected = line.split("==")
+        from packaging.requirements import Requirement
+
+        requirement = Requirement(line)
+        if requirement.marker and not requirement.marker.evaluate():
+            continue
+        package = requirement.name
+        expected = next(iter(requirement.specifier)).version
         try:
             installed = version(package)
         except PackageNotFoundError:

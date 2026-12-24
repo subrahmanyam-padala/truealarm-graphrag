@@ -1,12 +1,65 @@
 # Build state
 
-**24 December 2026 · Milestone 3 complete.** Built and verified the local
+**24 December 2026 · Milestone 4 complete.** Local retrieval and citation
+construction are implemented and tested. See the [retrieval guide](RETRIEVAL_ENGINE.md)
+for the full comparison, example paths, settings and reproduction commands.
+
+## Milestone 4 verification
+
+- Reused the existing Python 3.12.7 virtual environment and the completed
+  revision 31 ingestion. Validated the live Neo4j projection against the
+  existing graph plan before implementation. The read transaction returned
+  all 101 entities and 206 verified facts with identical provenance. No
+  graph rebuild, proposal promotion or source edit was required. The
+  unresolved SKU discrepancy remains open.
+- Installed Sentence Transformers 5.7.0, Transformers 4.57.6, PyTorch
+  2.16.0 and Hugging Face Hub 0.36.2. The active NumPy version is 2.5.5.
+  The alternate Python 3.11 dependency pin was not exercised. The setup
+  check with Neo4j and pip dependency check passed.
+- Pinned sentence-transformers/all-MiniLM-L6-v2 at commit
+  `1110a243fdf4706b3f48f1d95db1a4f5529b4d41`. The first cache download
+  hit Windows symlink error 1314. Retried with regular files on D:.
+  The safetensors SHA-256 matched the model repository. The interrupted
+  cache remains ignored and unused. CPU encoding in batches of 16
+  generated **64 distinct normalized vectors of 384 float32 values**.
+  Reopening and inspecting the saved generation succeeded. A repeat build
+  generated zero vectors and reused 64. The integration check independently
+  re-encoded the inputs and compared the stored matrix.
+- Exercised the vector, keyword, graph and hybrid CLIs. The supervised
+  relay query for 4098-9791 retrieved the verified edge to 2098-9737
+  with source evidence on pages 2 and 4. The live path test confirmed
+  both directed sensor-to-base-to-supervised-relay paths from 4098-9734.
+- Measured 30 reviewed cases across all four modes. Graph and hybrid
+  both reached 100% Hit@8, 97.53% Recall@8 and MRR 1.0000.
+  Keyword recall was 98.77%. Vector recall was 61.73%. Graph and hybrid
+  preserved 19/19 qualification groups, both complete path sets and all
+  three unsupported cases. The full tables separate retrieval of source
+  text from recovery of verified facts. This is a small retrieval benchmark.
+- **87 offline and 7 integration tests passed**, including the 55 prior
+  tests. The final offline run took 9.02 s. Development tests surfaced
+  missing optional metadata, unsupported seed-only matches and a fixture
+  with an unclassified relay. Corrected the handling and supplied a
+  classification row in the fixture. The first integration run passed six
+  checks and encountered HTTP 503 on the existing Gemini smoke test.
+  The complete retry passed seven in 191.48 s. The two new integration
+  flags are RUN_EMBEDDING_TESTS and RUN_RETRIEVAL_TESTS.
+- The source, local model cache, vector data, graph files and expanded
+  evaluation JSON are ignored. Git-visible files and generated text
+  were checked for credential matches. No changes were staged or committed.
+
+### Next milestone
+
+After approval, use the bounded context for cited generation. Require
+fact-to-evidence checks, explicit abstention on missing support, and review
+of conflicted identifiers. Keep answer evaluation for Milestone 7.
+
+## Milestone 3 verification
+
+Built and verified the local
 Neo4j Community 5.26.35 graph from the existing revision 31 ingestion.
 The [README](../README.md) contains the PowerShell commands. See the
 [graph schema](KNOWLEDGE_GRAPH_SCHEMA.md) for identifiers, edge directions,
 source references and Browser examples.
-
-## Milestone 3 verification
 
 - Reused the existing Python 3.12 environment and installed
   `google-genai==2.34.0` after checking binary dependency resolution.
@@ -102,12 +155,9 @@ source references and Browser examples.
   policies require review. Use one writer per document and avoid
   changing rule versions on an existing graph without a migration plan.
 
-### Next milestone
+### Milestone 3 handoff
 
-After approval, plan a retrieval evaluation set and compare evidence
-coverage using the existing graph and page references. No embeddings,
-vector indexing, question answering, retrieval or chatbot behavior has
-been implemented in this milestone.
+Milestone 3 ended with graph verification. The retrieval work is recorded above.
 
 ## Milestone 2 verification
 
