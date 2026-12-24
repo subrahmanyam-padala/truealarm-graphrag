@@ -18,6 +18,11 @@ app/ingestion/table_extractor.py app/ingestion/chunker.py app/ingestion/storage.
 app/ingestion/pipeline.py scripts/ingest_pdf.py tests/pdf_fixtures.py
 tests/test_pdf_validator.py tests/test_pdf_parser.py tests/test_table_extractor.py
 tests/test_chunker.py tests/test_ingestion_pipeline.py
+app/graph/models.py app/graph/schema.py app/graph/validation.py
+app/graph/repository.py app/graph/builder.py app/extraction/__init__.py
+app/extraction/normalizer.py app/extraction/rule_extractor.py app/extraction/prompts.py
+app/extraction/pipeline.py app/extraction/gemini_client.py scripts/build_graph.py
+scripts/inspect_graph.py docs/KNOWLEDGE_GRAPH_SCHEMA.md
 """.split()
 DIRECTORIES = ("data/raw", "data/processed", "data/indexes", "evaluation")
 

@@ -18,7 +18,7 @@ named volume. The database ports are available only on loopback.
 | `app/graph/connection.py` | Own the Neo4j driver, bound connection acquisition and open one short session per probe. |
 | `ui/streamlit_app.py` | Read backend health via HTTP and display independent backend and database outcomes. |
 | `scripts/verify_setup.py` | Verify installation and, on request, live connectivity. |
-| `tests/` | Exercise configuration, HTTP contracts and driver behavior with mock dependencies. Private PDF and live Neo4j tests are independently opt-in. |
+| `tests/` | Exercise configuration, HTTP contracts and driver behavior with mock dependencies. Private PDF, stored graph, Gemini and Neo4j checks are independently opt-in. |
 
 ## Availability and failure handling
 
@@ -87,10 +87,44 @@ unrotated source. Pages and logical table rows start at one.
    backup that needs manual recovery. Consumers should check the manifest
    and hashes before use. Timing stays on the CLI for reproducible files.
 
+## Knowledge graph construction
+
+```text
+Completed ingestion -> integrity checks -> deterministic entities and facts
+                                          -> optional Gemini proposals
+                    -> validation -> typed projection -> Neo4j transaction
+                                                        -> read-back check
+```
+
+- `app/extraction/pipeline.py` checks the six artifact hashes and the
+  document, evidence and table identities before extracting anything. It
+  compares table excerpts with the assembled headers, cells and notes.
+- `normalizer.py` canonicalizes identifiers and quantities. `rule_extractor.py`
+  reads products, explicit relationships, negative statements and conditional
+  properties. It preserves disputed identifiers as separate mentions.
+- `gemini_client.py` resolves the configured model against the account and
+  sends up to three selected excerpts per batch using the Google Gen AI SDK.
+  The request timeout is 60 seconds. Each operation has up to three attempts
+  with bounded exponential backoff. The cache key hashes the model ID,
+  prompt version and exact evidence text. Invalid and incomplete responses
+  are retried. A failed batch marks its evidence and stops publication.
+- `prompts.py` defines structured responses and treats document content as
+  untrusted input. Verbatim support and agreement with the rule-derived
+  triple are required for corroboration. Generated descriptions and
+  unconfirmed semantics stay in the review report.
+- `app/graph/models.py`, `schema.py` and `validation.py` define the record
+  types, permitted endpoint pairs and validation checks. The builder
+  reconstructs the trusted rule set before accepting model annotations.
+- `builder.py` manages reports and driver shutdown. `repository.py` creates
+  indexes and the shared identifier constraint and writes the validated
+  projection in one managed data transaction. Read-back checks run before
+  commit. A failed build has a nonzero CLI exit status.
+- `scripts/inspect_graph.py` runs only fixed, parameterized queries. See the
+  [graph schema](KNOWLEDGE_GRAPH_SCHEMA.md) for cardinality, provenance,
+  scope and Cypher examples.
+
 ## Planned data flow after approval
 
-2. **Graph** will map reviewed technical entities and their relationships to
-   source evidence in Neo4j. Provenance must survive transformation.
 3. **Retrieval** will combine graph traversal with semantic search over
    source text. Local indexes belong in `data/indexes/`.
 4. **QA** will supply retrieved evidence to Gemini, return page citations and

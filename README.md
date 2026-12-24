@@ -6,10 +6,11 @@ identifiers, specifications and compatibility information can span prose and
 tables. The planned system will preserve these relationships and their sources
 so readers can check an answer against the document.
 
-**Milestone 2** adds local PDF ingestion and page-cited evidence to the existing
-FastAPI, Streamlit and Neo4j foundation. Ingestion runs without any services,
-Gemini credentials or model downloads. The status page still displays service
-health. See the [build tracker](docs/BUILD_STATE.md) for measured results.
+**Milestone 3** builds a local evidence-backed Neo4j graph from completed
+ingestion artifacts. Deterministic rules cover the selection charts and
+technical statements. An optional Gemini pass proposes and corroborates
+narrative claims. See the [schema and Cypher examples](docs/KNOWLEDGE_GRAPH_SCHEMA.md)
+and the [verification record](docs/BUILD_STATE.md).
 
 ## Windows PowerShell setup
 
@@ -69,7 +70,8 @@ in `app/config.py`. Restart the applications after editing settings.
 | `APP_NAME`, `APP_ENV`, `LOG_LEVEL` | Service title, environment label and uppercase logging level |
 | `APP_HOST`, `APP_PORT` | Local API bind address and port, also used by the UI |
 | `NEO4J_URI`, `NEO4J_USERNAME`, `NEO4J_PASSWORD`, `NEO4J_DATABASE` | Bolt connection, authentication and target database. Keep the default username and database for local Compose. |
-| `GEMINI_API_KEY`, `GEMINI_MODEL`, `EMBEDDING_MODEL` | Reserved for future milestones. Leave Gemini values empty. |
+| `GEMINI_API_KEY`, `GEMINI_MODEL` | Required only with `--gemini`. Store the key in the ignored .env and select an available API model ID or its unique display name. |
+| `EMBEDDING_MODEL` | Reserved for later work. |
 | `DATA_DIR`, `PDF_PATH` | Independent paths resolved from the project root unless absolute |
 
 Keep the original document private. The local copy belongs in
@@ -83,12 +85,12 @@ Keep the original document private. The local copy belongs in
 docker compose config --quiet
 ```
 
-The default pytest run skips both opt-in integration tests. The setup check
+The default pytest run skips the opt-in integration tests. The setup check
 only tests database connectivity when passed `--neo4j`.
 
 ### Ingest a PDF locally
 
-Existing Milestone 1 environments need the two new requirements. Run the
+Existing environments need the updated requirements. Run the
 installation commands above using the existing interpreter. The default command
 reads `PDF_PATH` and publishes to `DATA_DIR/processed/<document_id>/`.
 
@@ -130,7 +132,7 @@ finally { Remove-Item Env:RUN_PDF_TESTS }
 
 Use Docker Desktop with Linux containers and adequate free space on the drive
 that holds its disk image. The [build tracker](docs/BUILD_STATE.md)
-records the earlier storage issue and outstanding Docker check.
+records the earlier storage issue and successful container check.
 
 ```powershell
 docker desktop start
@@ -149,7 +151,66 @@ volume. Keep it in sync with the database password. Avoid sharing expanded
 Compose configuration or container inspection output, which can include secrets.
 Use `docker compose down` to stop the service and preserve the named data volume.
 
-### 5. Start FastAPI
+### 5. Build and inspect the graph
+
+The existing environment needs the current pinned packages. The default
+builder selects the only completed document under `DATA_DIR/processed`.
+With multiple documents, pass `--document` and a document ID or its folder.
+The rules-only dry run needs neither Neo4j nor Gemini.
+
+```powershell
+.\.venv\Scripts\python.exe -m pip install -r requirements.txt
+.\.venv\Scripts\python.exe scripts\build_graph.py --dry-run
+.\.venv\Scripts\python.exe scripts\build_graph.py
+```
+
+For hybrid extraction, configure the Gemini settings locally and use the
+following commands. Only use this option for material you may send to Google.
+It sends selected technical narrative excerpts with local batch indices.
+The account model list is checked even when all extracted results are cached.
+A hybrid dry run may make billable model requests. It does not connect to Neo4j.
+
+```powershell
+.\.venv\Scripts\python.exe scripts\build_graph.py --dry-run --gemini
+.\.venv\Scripts\python.exe scripts\build_graph.py --gemini
+.\.venv\Scripts\python.exe scripts\inspect_graph.py nodes
+.\.venv\Scripts\python.exe scripts\inspect_graph.py relationships
+.\.venv\Scripts\python.exe scripts\inspect_graph.py products --category SensorBase
+.\.venv\Scripts\python.exe scripts\inspect_graph.py products --sku 4098-9734
+.\.venv\Scripts\python.exe scripts\inspect_graph.py bases --sku 4098-9734
+.\.venv\Scripts\python.exe scripts\inspect_graph.py relays
+.\.venv\Scripts\python.exe scripts\inspect_graph.py incompatibilities
+.\.venv\Scripts\python.exe scripts\inspect_graph.py specs --sku 4098-9780
+.\.venv\Scripts\python.exe scripts\inspect_graph.py evidence --sku 4098-9734 --limit 3
+.\.venv\Scripts\python.exe scripts\inspect_graph.py paths --sku 4098-9734
+```
+
+The build command validates the complete projection before opening the driver.
+Reports distinguish projected counts in a dry run from committed counts.
+Review `data/graph/<document_id>/build_report.json` for unresolved identifiers,
+model-only proposals, rejections, timings and per-evidence status. Dry runs
+write `dry_run.json`. The latest validated projection input is `plan.json`.
+Successful proposals are cached in `data/graph/cache/`. Repeat the same command
+after a transient failure. The private graph directory and content-derived
+output must remain outside version control. Keep the default data root or
+arrange equivalent exclusions for any custom location.
+
+The opt-in suite below exercises real services. It requires the ingested
+PDF and a graph already built from it. Gemini receives a synthetic example.
+The graph integration test reads the database without deleting records.
+
+```powershell
+$env:RUN_PDF_TESTS = "1"
+$env:RUN_NEO4J_TESTS = "1"
+$env:RUN_GRAPH_TESTS = "1"
+$env:RUN_GEMINI_TESTS = "1"
+try { .\.venv\Scripts\python.exe -m pytest -q -m integration }
+finally {
+    Remove-Item Env:RUN_PDF_TESTS, Env:RUN_NEO4J_TESTS, Env:RUN_GRAPH_TESTS, Env:RUN_GEMINI_TESTS
+}
+```
+
+### 6. Start FastAPI
 
 ```powershell
 .\.venv\Scripts\python.exe -m app.main
@@ -161,7 +222,7 @@ Use `docker compose down` to stop the service and preserve the named data volume
 | [GET /health](http://127.0.0.1:8000/health) | HTTP 200 when connected. HTTP 503 with application available and Neo4j unavailable during a database outage. |
 | [Swagger UI](http://127.0.0.1:8000/docs) | Interactive API documentation |
 
-### 6. Start Streamlit in a second PowerShell terminal
+### 7. Start Streamlit in a second PowerShell terminal
 
 ```powershell
 Set-Location D:\truealarm-graphrag
@@ -177,7 +238,8 @@ Python services.
 ```text
 app/
   config.py, main.py, schemas.py   Settings, HTTP service and response types
-  graph/connection.py              Neo4j driver lifecycle and connectivity
+  graph/                           Schema, driver, verification and Neo4j persistence
+  extraction/                      Rule extraction and Gemini corroboration
   ingestion/                       Local PDF parsing, evidence and persistence
   retrieval/, qa/                  Reserved modules
 ui/streamlit_app.py                Backend and database status
@@ -186,6 +248,8 @@ docs/                              Architecture and milestone tracker
 evaluation/                        Reserved for quality evaluation
 scripts/verify_setup.py            Installation checks
 scripts/ingest_pdf.py              Local ingestion CLI
+scripts/build_graph.py             Validation and graph construction
+scripts/inspect_graph.py           Read-only graph views
 tests/                             Offline and opt-in live tests
 docker-compose.yml                 Neo4j Community service
 requirements.txt, pyproject.toml   Dependencies, Python and pytest settings
@@ -193,7 +257,7 @@ requirements.txt, pyproject.toml   Dependencies, Python and pytest settings
 ```
 
 The current stack uses Python, Pydantic Settings, FastAPI, Uvicorn, Streamlit,
-HTTPX, PyMuPDF, pdfplumber, the Neo4j Python driver, Cypher, Docker Compose
+HTTPX, PyMuPDF, pdfplumber, the Google Gen AI SDK, the Neo4j Python driver, Cypher, Docker Compose
 and pytest. Planned components appear in the [architecture](docs/ARCHITECTURE.md). Their dependencies
 are deferred until needed.
 
@@ -201,7 +265,7 @@ are deferred until needed.
 
 1. Environment, configuration, service health and database connectivity.
 2. Page-aware extraction, table reconstruction, validation and evidence chunking.
-3. After approval, model entities, relationships and source provenance in Neo4j.
-4. Combine Sentence Transformers vector search with Cypher retrieval.
+3. Model entities, conditional facts and source provenance in Neo4j.
+4. After approval, combine Sentence Transformers vector search with Cypher retrieval.
 5. Generate cited answers using Gemini through the Google Gen AI SDK.
 6. Evaluate answer grounding, retrieval quality and failure cases.

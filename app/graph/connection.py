@@ -2,7 +2,7 @@
 
 import logging
 
-from neo4j import Driver, GraphDatabase, Query
+from neo4j import Driver, GraphDatabase, Query, Session
 from neo4j.exceptions import DriverError, Neo4jError
 
 from app.config import Settings
@@ -50,3 +50,9 @@ class Neo4jConnection:
                 driver.close()
             except CONNECTION_ERRORS:
                 logger.warning("Neo4j driver shutdown failed")
+
+    def session(self) -> Session:
+        """Open a short-lived session on the configured database."""
+        if self._driver is None:
+            raise RuntimeError("Neo4j driver is unavailable")
+        return self._driver.session(database=self._database)

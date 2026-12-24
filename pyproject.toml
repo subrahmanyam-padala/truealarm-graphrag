@@ -14,4 +14,4 @@ include = ["app*", "ui*"]
 [tool.pytest.ini_options]
 testpaths = ["tests"]
 addopts = "-ra"
-markers = ["integration: opt-in test using a live service or private document"]
+markers = ["integration: opt-in private PDF, Gemini or Neo4j check"]

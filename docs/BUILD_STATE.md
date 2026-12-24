@@ -1,9 +1,113 @@
 # Build state
 
-**23 December 2026 · Milestone 2 complete.** Local ingestion is verified on
-the supplied six-page revision. No database or model service was used.
-Milestone 3 has not started. The earlier container deployment check remains
-open and is independent of ingestion.
+**24 December 2026 · Milestone 3 complete.** Built and verified the local
+Neo4j Community 5.26.35 graph from the existing revision 31 ingestion.
+The [README](../README.md) contains the PowerShell commands. See the
+[graph schema](KNOWLEDGE_GRAPH_SCHEMA.md) for identifiers, edge directions,
+source references and Browser examples.
+
+## Milestone 3 verification
+
+- Reused the existing Python 3.12 environment and installed
+  `google-genai==2.34.0` after checking binary dependency resolution.
+  `pip check` and `scripts/verify_setup.py --neo4j` passed.
+- Started the existing Compose container with its original volume. The
+  initial database had no nodes or constraints. Authenticated Bolt access
+  and the local Browser both worked. The unique identifier constraint
+  and four secondary indexes are online. The earlier container startup
+  blocker is resolved.
+- Rechecked the PDF SHA-256 and all six pages of raw text against the
+  ingestion records. Validated the artifact hashes and all 64 evidence
+  records, comprising 21 narrative chunks and 43 table rows.
+- The rules-only dry run validated 101 unique domain entities and 206
+  technical assertions in 0.255 seconds. The extractor recorded 226
+  repeated entity registrations. These are reused identities, including
+  multiple mentions and shared properties.
+- The live Gemini account list matched the configured display name to
+  `gemini-helium`. The initial synthetic request exhausted its retries
+  with HTTP 503. A later probe succeeded. Five generation attempts
+  including retries processed 10 selected excerpts. The other 54 records
+  were processed locally. All 31 proposals are retained in the report.
+  Four agreed with rule-derived facts, four lacked the required product
+  grounding and were rejected, and 23 await review. Model-only proposals
+  created no verified edges.
+- Hybrid CLI runs reused all 10 successful cached entries with zero
+  generation requests. Each still checked model availability. The first
+  build took 1.463 s for extraction and 14.057 s for the database. The
+  repeat took 1.383 s and 12.203 s respectively.
+- Both builds yielded **372 nodes and 1,422 relationships**. A deterministic
+  snapshot of node labels, relationship endpoints, types and all properties
+  had the same SHA-256 on both runs. A second audit compared all stored
+  properties with the validated plan and found no duplicate identifiers.
+  All 206 facts had a subject, an object and a path to document evidence
+  through 256 support links. All nine CLI inspection views ran successfully.
+
+| Node label | Count | Node label | Count |
+| --- | ---: | --- | ---: |
+| Document | 1 | Evidence | 64 |
+| Product | 19 | ControlUnit | 10 |
+| Protocol | 2 | Specification | 42 |
+| Configuration | 19 | Certification | 9 |
+| Fact | 206 | Total | 372 |
+
+| Relationship | Count | Relationship | Count |
+| --- | ---: | --- | ---: |
+| COMPATIBLE_WITH | 61 | NOT_COMPATIBLE_WITH | 2 |
+| SUPPORTS_RELAY | 7 | USES_PROTOCOL | 6 |
+| HAS_SPECIFICATION | 73 | HAS_ACCESSORY | 12 |
+| HAS_CERTIFICATION | 15 | HAS_CONFIGURATION | 15 |
+| INCLUDES_PRODUCT | 15 | MENTIONED_IN | 278 |
+| HAS_SUBJECT | 206 | HAS_OBJECT | 206 |
+| SUPPORTED_BY | 256 | EXTRACTED_FROM | 270 |
+
+### Source and multi-hop checks
+
+- The page 3 additional set point belongs to 4098-9734. Page 4 limits
+  that sensor to IDNet on 4100ES, 4010ES and 4007ES. This restriction
+  stays attached to the relevant selections and panel configuration.
+- The page 2 transmission interval and page 5 humidity range were
+  traced to four seconds and 10% to 95% RH respectively. Operating
+  temperature qualifications remain separate from storage limits.
+- Pages 2 and 4 support both explicit exclusions of the 2120 CDT.
+  Page 2 and Tables 7 and 8 scope external power to the four-wire
+  4098-9791 and 2098-9737 combination. The two-wire 4098-9780 and
+  4098-9860 pair uses communications power. The unsupervised relay
+  requirements remain separate under Table 9.
+- The inspection query returned 12 sensor-to-base-to-supervised-relay
+  paths. Neo4j Browser displayed the two paths starting at 4098-9734,
+  with five products and four relationships. These are joined source
+  statements and confer no new transitive compatibility.
+- One unresolved discrepancy remains. The mounting example 2098-9739
+  and selection identifier 2098-9737 are separate products. The former
+  has its own mention and no verified technical relationship.
+  The three image warnings and sparse page 6 warning also remain recorded.
+  No image-only properties were inferred.
+
+### Final test record and limitations
+
+- `python -m pytest -q --tb=short -m "not integration"` passed 50 tests
+  with 5 deselected in 10.30 s. An earlier offline failure identified
+  inconsistent synthetic evidence, which was corrected and retested.
+- With all four opt-in switches enabled,
+  `python -m pytest -q --tb=short -m integration` passed 5 tests with
+  50 deselected in 22.86 s. The checks cover PDF ingestion, actual
+  source assertions, authenticated Neo4j, stored graph projections and
+  paths, and real Gemini structured output with a synthetic example.
+- The ignored `data/graph/` directory holds the private projection,
+  build reports, cache and Browser screenshot. The report covers the
+  latest CLI run. The initial uncached attempt count was measured separately.
+  No model secrets or source-derived files are staged.
+- Rules target this datasheet structure. Technical verification means
+  support in the supplied revision. Other documents and new extraction
+  policies require review. Use one writer per document and avoid
+  changing rule versions on an existing graph without a migration plan.
+
+### Next milestone
+
+After approval, plan a retrieval evaluation set and compare evidence
+coverage using the existing graph and page references. No embeddings,
+vector indexing, question answering, retrieval or chatbot behavior has
+been implemented in this milestone.
 
 ## Milestone 2 verification
 
@@ -90,13 +194,6 @@ ruled tables. Other layouts and new revisions require review. Chunk sizes
 are estimates. Short sections stay independent to avoid mixing products.
 The [README](../README.md) includes reproduction commands.
 
-### Next milestone
-
-After explicit approval, define a provenance-aware graph schema and review
-the flagged example before implementing entity or relationship extraction.
-No graph writes, embeddings, vector indexes, retrieval or chatbot features
-were added.
-
 ## Milestone 1 historical record
 
 ### Completed work
@@ -141,7 +238,7 @@ running after Desktop started. No Docker data was deleted. The generated
 local password remains in the ignored `.env` for first Compose startup.
 The default Bolt port is still 7687.
 
-### Outstanding Docker verification
+### Historical Docker verification issue (resolved in Milestone 3)
 
 C: ran out of space during Milestone 1. At the start of Milestone 2 it had
 about 17.5 GB free. Docker was outside this milestone's scope and was not
