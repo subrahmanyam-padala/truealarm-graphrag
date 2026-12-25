@@ -136,6 +136,10 @@ class RetrievalEngine:
                                     ),
                                 )
                             )
+            # An unresolved identifier is a source lookup. Avoid promoting
+            # unrelated verified edges for the other SKU into a conflict.
+            if set(q.products) & self.review:
+                candidates = []
             ranked, paths, diagnostics.graph_candidates = rank(
                 self.chunks,
                 q,

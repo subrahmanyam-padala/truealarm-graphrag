@@ -115,6 +115,18 @@ class GraphRetriever:
         for steps in paths:
             last = steps[-1]
             left, right = self.endpoints(last.fact_id)
+            # A request for both ranges needs each scope. A spacing rating
+            # with an UL label cannot stand in for a temperature range.
+            both_ranges = ("temperature" in q.specifications and
+                           {"operating", "storage"} <= words and not products)
+            if both_ranges:
+                if last.predicate != R.SPEC:
+                    continue
+                terms = set(tokens(right.specification.name))
+                if "temperature" not in terms or not terms & {"operating", "storage"}:
+                    continue
+                if "operating" in terms and "ul" in words and "ul" not in terms:
+                    continue
             nodes = {steps[0].subject, last.subject, last.object, *last.members}
             if products and not products.intersection(nodes):
                 continue
@@ -210,7 +222,7 @@ class GraphRetriever:
                     temperatures = {w for w in words if w.endswith(("°f", "°c"))}
                     if temperatures and not temperatures.intersection(tokens(setting)):
                         continue
-                if "temperature" in features and "temperature" in spec_terms:
+                if not both_ranges and "temperature" in features and "temperature" in spec_terms:
                     for term in ("storage", "ul", "operating"):
                         if term in words and term not in spec_terms:
                             score -= 8
@@ -269,6 +281,13 @@ class GraphRetriever:
         if focused:
             candidates = focused
         best = candidates[0]
+        if both_ranges:
+            scopes = {}
+            for candidate in candidates:
+                spec = self.endpoints(candidate.facts[-1].fact_id)[1].specification
+                scope = "storage" if "storage" in tokens(spec.name) else "operating"
+                scopes.setdefault(scope, candidate)
+            return list(scopes.values())[:max_paths]
         floor = max(1, best.score - 3)
         chosen = [
             c

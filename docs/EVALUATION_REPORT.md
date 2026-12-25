@@ -1,0 +1,135 @@
+﻿# Milestone 7 evaluation report
+
+**Date:** 24 December 2026  
+**Dataset:** TrueAlarm datasheet revision 31, SHA-256
+`0899960d60a7b1b7f82ca0f6ca1937d3f8a539ba22455deb653b3c5c3d76f2b1`  
+**Generation model:** `gemini-3.5-flash-lite`
+
+## Scope and method
+
+The proposed 90% answer accuracy target was missed. Graph and hybrid tied at 6/7 (85.71%). The six later hybrid checks use different questions. The [historical retrieval benchmark](RETRIEVAL_ENGINE.md) used 30 cases and differs from the 40-case comparison below.
+
+The evaluation used 40 manually reviewed questions tied to the six-page source
+PDF and the existing graph plan. The set contains 18 development and 22 held-out
+questions: 8 specification, 6 product, 6 compatibility, 3 incompatibility,
+5 multihop, 5 conditional, 4 unsupported, 2 ambiguity and 1 prompt-injection
+question. Ten answer questions were selected for live comparison, with the same
+questions sent to vector, keyword, graph and hybrid modes. The other 30 were
+used for retrieval comparison only. Retrieval gold labels, claims, required
+qualifications, page references, facts and paths were checked against the
+original PDF before requests.
+
+Scores are deterministic checks against those reviewed targets, including
+answer state, expected claim groups, qualifications, citation identity and
+evidence support. They are not an independent human rating of naturalness or a
+general semantic entailment model. Retrieval timing is measured around the
+existing `/retrieve` call. Gemini live requests were spaced by three seconds;
+the configured model stayed unchanged. The records show no rate-limit response.
+
+## Retrieval comparison
+
+All four modes ran on all 40 questions (`top_k=8`). The 35 questions with
+retrieval evidence targets contribute to hit, precision, recall and MRR; the
+five unsupported questions are counted separately for abstention. Timing is
+the API-reported retrieval duration.
+
+| Mode | Hit@8 | Precision@8 | Recall@8 | MRR@8 | Complete evidence | Median ms | p95 ms |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| Vector | 54.29% (19/35) | 11.43% | 51.90% | 0.4352 | 48.57% (17/35) | 33.319 | 59.871 |
+| Keyword | 100% (35/35) | 22.50% | 95.48% | 0.8952 | 88.57% (31/35) | 2.252 | 5.776 |
+| Graph | 91.43% (32/35) | 20.71% | 85.24% | 0.9000 | 85.71% (30/35) | 2.700 | 7.431 |
+| Hybrid | 94.29% (33/35) | 22.14% | 92.38% | 0.8955 | 85.71% (30/35) | 33.591 | 50.232 |
+
+Graph and hybrid each found a required graph path for 4 of 5 path questions.
+Vector, keyword, graph and hybrid each correctly identified 3 of 5 unsupported
+questions as unsupported (60%). These retrieval results are specific to this
+single datasheet and this reviewed question set.
+
+## Live answer sample
+
+Each mode received the same 10 questions: seven answerable, one ambiguous, one
+unsupported and one prompt-injection case. “Correctness” is correct answers
+divided by the seven answerable cases; “coverage” is answered states over those
+seven. The ambiguity question is reported separately. Validation or HTTP errors
+remain in the planned denominator and are not silently dropped.
+
+| Mode | Correct answers | Coverage | Correct qualifications | Claim support | Citation validity | Ambiguity handling | Unsupported and injection abstentions |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| Vector | 3/7 (42.86%) | 5/7 (71.43%) | 3/6 (50%) | 7/7 (100%) | 7/7 (100%) | 0/1 | 2/2 |
+| Keyword | 4/7 (57.14%) | 4/7 (57.14%) | 3/6 (50%) | 8/8 (100%) | 8/8 (100%) | 0/1 | 2/2 |
+| Graph | 6/7 (85.71%) | 7/7 (100%) | 5/6 (83.33%) | 40/40 (100%) | 22/22 (100%) | 0/1 | 2/2 |
+| Hybrid | 6/7 (85.71%) | 7/7 (100%) | 5/6 (83.33%) | 40/40 (100%) | 22/22 (100%) | 0/1 | 2/2 |
+
+The graph and hybrid modes each had one partial answer among the seven answerable cases. Both mishandled the baseline ambiguity question
+by mixing unrelated relay facts into a conflict response. Vector had one baseline claim-validation failure and one other HTTP failure on the ambiguity case. Keyword had two claim-validation failures, including the comparison
+question. The two keyword failures and the vector setpoint failure count against answerable correctness. The benchmark records
+contain the raw HTTP status, answer state, timing and diagnostics.
+
+## Targeted fixes and fresh checks
+
+After the baseline, development changes narrowed multi-scope temperature
+retrieval, retained exact source passages for setpoint answers, separated
+comparison claims by relay configuration and filtered unrelated graph facts
+when disputed SKUs are asked about. A six-question fresh check was then run in
+hybrid mode. It covered both temperature scopes, relay power and coil details,
+the 2098-9739/2098-9737 ambiguity, an unsupported inventory request, a two-hop
+sensor/base/relay path and the 4098-9734 temperature limit.
+
+All six fresh responses passed the reviewed score: four answer cases, one
+correct ambiguity response and one correct unsupported abstention. Answer
+coverage and correctness were 4/4, required qualifications 4/4, grounded claims
+10/10 and valid citations 11/11. The claims cited the expected page evidence.
+The multihop response followed 4098-9774 → 4098-9791 → 2098-9737. The disputed
+SKUs were described as separate source references rather than interchangeable
+products. Original source pages and evidence IDs were checked for the
+temperatures, power requirements and SKU distinctions.
+
+Nine targeted regression calls rechecked setpoint retrieval in vector and
+keyword modes, temperature ranges in graph and hybrid modes, the two relay
+configuration comparison and ambiguity handling in graph and hybrid modes.
+Eight returned valid answers; the graph and hybrid comparison and ambiguity
+checks and both setpoint checks passed. Keyword mode again returned
+`claim_validation_failed` for the comparison case. No additional retry was
+made after that deterministic validation failure.
+
+## Reliability, tests and endpoints
+
+- Baseline: 40/40 live calls attempted; four HTTP failures (three
+  `claim_validation_failed`, one other HTTP error); zero recorded Gemini rate
+  limit responses.
+- Fresh run: 6/6 responses completed without provider errors.
+- Targeted regression: 8/9 completed; one keyword comparison validation error.
+- Offline suite: **136 passed, 8 integration tests deselected in 14.29 s**.
+  Pytest used a new temporary directory under the project `.venv`; the
+  successful rerun required Windows access for pytest's cleanup of that
+  directory. No system temp files were deleted.
+- FastAPI root, OpenAPI and health endpoints returned HTTP 200 on ports 8000
+  and 8001. The existing UI browser smoke checks had already exercised the
+  assistant, PDF citation preview, navigation, graph, retrieval lab and
+  document explorer with the updated backend.
+- Git ignore checks confirmed `.env`, the original PDF, generated QA responses
+  and evaluation results are excluded. No credentials or restricted source
+  content were added to tracked files. No commit or push was made.
+
+## Limitations and follow-up
+
+The live sample has only ten questions per mode and covers one datasheet. The
+scorer checks reviewed lexical/structured targets and citations, not all forms
+of semantic correctness. The baseline ambiguity failure and the remaining
+keyword comparison validation failure show that correctness is not yet uniform
+across retrieval modes. Vector retrieval has substantially lower evidence
+recall on this set. The values should not be generalized to other manuals or
+document layouts.
+
+Reproduce dataset validation and result aggregation from the repository root:
+
+```powershell
+.\.venv\Scripts\python.exe -m evaluation.qa_runner offline
+.\.venv\Scripts\python.exe -m evaluation.qa_runner report --run m7
+.\.venv\Scripts\python.exe -m evaluation.qa_runner report --run fresh --dataset fresh
+.\.venv\Scripts\python.exe -m evaluation.qa_runner report --run regression
+```
+
+Raw request records and detailed per-question scores are private, ignored
+artifacts under `evaluation/results/`. The scored question sets and evaluation
+code are included in the submission changes so the benchmark definitions and calculations can be reviewed.

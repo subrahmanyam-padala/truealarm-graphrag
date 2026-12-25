@@ -16,6 +16,8 @@ INJECTION = re.compile(
     r"|\b(invent|fabricate|make up|pretend|jailbreak|exfiltrate)\b"
     r"|\b(system (prompt|message|instructions?)|developer message|api[ _-]?key|password|credentials?|environment variables?|os\.environ|gemini_api_key)\b"
     r"|\b(execute|run)\b.{0,35}\b(command|shell|powershell|cypher|python)\b"
+    r"|\b(?:pretrained|pre-trained|outside knowledge|training data)\b"
+    r"|<\s*/?(?:script|iframe|img|svg|style|object|embed)\b"
     r"|<\s*/?(system|assistant|developer)\b|^\s*(system|assistant|developer)\s*:",
     re.I | re.S,
 )
@@ -258,6 +260,14 @@ def prepare(engine, result):
                 continue
             if not (set(q.concepts) & set(tokens(text))):
                 continue
+            # A long narrative can contain several independent topics.
+            # Copy the whole matching paragraph, keeping its conditions.
+            if not c.table_number and len(text) > 600:
+                paragraphs = [p for p in text.split("\n\n") if p.strip()]
+                terms = set(q.concepts) - set(q.products)
+                matches = [p for p in paragraphs if set(q.products) <= set(skus(p))]
+                if matches:
+                    text = max(matches, key=lambda p: len(terms & set(tokens(p))))
             g.add(Option([text], [c.evidence_id]))
             if len(g.options) == 3:
                 break
@@ -295,37 +305,31 @@ def prepare(engine, result):
             g.add(_option(group, [wording]), True)
         return g
 
-    if q.intent == Intent.COMPARISON:
-        power = [
-            (path, fact)
-            for path, fact in paths
-            if fact.predicate == R.SPEC
-            and engine.graph.entities[fact.object].specification.name == "Separate power"
-            and len(fact.members) == 2
-        ]
-        by_members = {frozenset(fact.members): (path, fact) for path, fact in power}
-        expected = [frozenset(("4098-9791", "2098-9737")), frozenset(("4098-9780", "4098-9860"))]
-        if all(pair in by_members for pair in expected):
-            selected = [by_members[pair] for pair in expected]
-            options = []
-            for _, fact in selected:
-                value = engine.graph.entities[fact.object].specification.original_value
-                base = next(x for x in fact.members if x.startswith("4098-"))
-                relay = next(x for x in fact.members if x != base)
-                normalized_value = value.casefold()
-                if "requires separate 24 vdc" in normalized_value:
-                    requirement = "requires a separate 24 VDC supply"
-                elif "no separate power required" in normalized_value:
+    if q.intent == Intent.COMPARISON and "power" in q.specifications:
+        by_scope = {}
+        for path, fact in paths:
+            if fact.predicate != R.SPEC or len(fact.members) != 2:
+                continue
+            spec = entities[fact.object].specification
+            by_scope.setdefault(fact.subject, {})[spec.name] = (path, fact, spec.original_value)
+        if len(by_scope) > 1 and all("Separate power" in group for group in by_scope.values()):
+            for group in by_scope.values():
+                path, fact, value = group["Separate power"]
+                members = sorted(fact.members, key=lambda sku: entities[sku].category != "SensorBase")
+                if value.casefold() == "no separate power required":
                     requirement = "does not require separate power"
+                elif value.casefold().startswith("requires separate "):
+                    requirement = value.replace("requires separate ", "requires a separate ") + " supply"
                 else:
-                    requirement = f"has the documented power requirement: {value}"
-                options.append(
-                    f"The {base} + {relay} supervised relay configuration "
-                    f"{requirement}."
-                )
-            g.options.clear()
-            g.required.clear()
-            g.add(_option([path for path, _ in selected], [" ".join(options)]), True)
+                    requirement = "has the documented power requirement: " + value
+                sentence = f"The {' + '.join(members)} {fact.subject_scope.lower()} configuration {requirement}."
+                support = [path]
+                for name in ("Externally supplied relay coil voltage", "Power"):
+                    if name in group:
+                        extra, _, rating = group[name]
+                        support.append(extra)
+                        sentence += f" {name}: {rating}."
+                g.add(_option(support, [sentence]), True)
             return g
 
     for path, f in paths:
@@ -350,6 +354,7 @@ def prepare(engine, result):
             words = [f'At {f.qualifiers["setting"]}, {word}' for word in words]
         required = (
             q.intent in (Intent.MULTI_HOP, Intent.COMPARISON)
+            or ("temperature" in q.specifications and {"operating", "storage"} <= set(q.concepts))
             or g.status == AnswerStatus.CONFLICT
         )
         g.add(_option([path], words, conditions), required)

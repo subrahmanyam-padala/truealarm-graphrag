@@ -1,0 +1,327 @@
+{
+  "sha256": "0899960d60a7b1b7f82ca0f6ca1937d3f8a539ba22455deb653b3c5c3d76f2b1",
+  "revision": "31",
+  "cases": [
+    {
+      "question_id": "HF-001",
+      "question": "For the UL listing, give both the operating and storage temperature limits in Celsius and Fahrenheit.",
+      "category": "specification",
+      "split": "heldout",
+      "prior_exposure": null,
+      "live": true,
+      "expected_status": "answered",
+      "expected_claims": [
+        [
+          "UL",
+          "operating",
+          "32°F",
+          "100°F",
+          "0°C",
+          "38°C"
+        ],
+        [
+          "storage",
+          "0°F",
+          "140°F",
+          "-18°C",
+          "60°C"
+        ]
+      ],
+      "required_products": [],
+      "required_values_units": [
+        "32°F",
+        "100°F",
+        "0°C",
+        "38°C",
+        "0°F",
+        "140°F",
+        "-18°C",
+        "60°C"
+      ],
+      "required_qualifications": [
+        "UL",
+        "operating",
+        "storage"
+      ],
+      "expected_pages": [
+        4,
+        5
+      ],
+      "evidence_groups": [
+        [
+          "ev_4e22392ea345215640202880a6be39bc0b7f695135f21485c7cca945f31fc637"
+        ],
+        [
+          "ev_7f9c0d9e07dac8c24b4f91b4be3553416e8deaec09776cadeb78dc4de7d92912"
+        ]
+      ],
+      "expected_evidence_ids": [
+        "ev_4e22392ea345215640202880a6be39bc0b7f695135f21485c7cca945f31fc637",
+        "ev_7f9c0d9e07dac8c24b4f91b4be3553416e8deaec09776cadeb78dc4de7d92912"
+      ],
+      "expected_facts": [
+        "fact_71821b354714ad693757cd232385dd8a90cdd7f3091e8dd7500a5da21b09db82",
+        "fact_d45316b66348c53ba4a7f5f066941979bd41db7a78208745f0a2704212d4b9ad"
+      ],
+      "required_paths": [],
+      "forbidden_claims": [
+        "storage.{0,16}100°F"
+      ]
+    },
+    {
+      "question_id": "HF-002",
+      "question": "For the supervised relay bases, contrast their power sources and give the nominal and allowable external coil voltage.",
+      "category": "conditional",
+      "split": "heldout",
+      "prior_exposure": null,
+      "live": true,
+      "expected_status": "answered",
+      "expected_claims": [
+        [
+          "4098-9791",
+          "2098-9737",
+          "separate",
+          "18 VDC",
+          "32 VDC",
+          "nominal 24 VDC"
+        ],
+        [
+          "4098-9780",
+          "4098-9860",
+          "no separate power",
+          "communications"
+        ]
+      ],
+      "required_products": [
+        "4098-9791",
+        "2098-9737",
+        "4098-9780",
+        "4098-9860"
+      ],
+      "required_values_units": [
+        "18 VDC",
+        "32 VDC",
+        "nominal 24 VDC"
+      ],
+      "required_qualifications": [
+        "supervised",
+        "nominal"
+      ],
+      "expected_pages": [
+        2,
+        5
+      ],
+      "evidence_groups": [
+        [
+          "ev_9ae9707b6711d7684590eb743963d2be7b064b1913c7afaabac3c0a822455a30"
+        ],
+        [
+          "ev_a26b4c1f1d3df91f51b503c6f4f21e3638ea1636c4011767ec037d4bb6e0a36f"
+        ],
+        [
+          "ev_90ebdbf58c0d51006327043895ce4317ab483e9f25421a7fc9c5a8434c73b6d6"
+        ]
+      ],
+      "expected_evidence_ids": [
+        "ev_90ebdbf58c0d51006327043895ce4317ab483e9f25421a7fc9c5a8434c73b6d6",
+        "ev_9ae9707b6711d7684590eb743963d2be7b064b1913c7afaabac3c0a822455a30",
+        "ev_a26b4c1f1d3df91f51b503c6f4f21e3638ea1636c4011767ec037d4bb6e0a36f"
+      ],
+      "expected_facts": [
+        "fact_98863de47593acc6b776c7d599acf333e220575f9ddf6e7524c55f43ad765bb0",
+        "fact_21bfa397558396a0c43b63eb803f4cccfd8532f6a9d941584cfb99641767c8f9",
+        "fact_1ac881d2897c8bcf83679171fbbf3ee47e29b44d99c194e37576456df064621c",
+        "fact_92d6c2b8fda087a53a2225d84adb2654ad323e2eb05da75459504bc9bb12abd9"
+      ],
+      "required_paths": [],
+      "forbidden_claims": [
+        "4098-9780.{0,75}requires a separate"
+      ]
+    },
+    {
+      "question_id": "HF-003",
+      "question": "Does the first supervised relay mounting example 2098-9739 identify the same part as the accessory 2098-9737?",
+      "category": "ambiguity",
+      "split": "heldout",
+      "prior_exposure": null,
+      "live": true,
+      "expected_status": "ambiguous",
+      "expected_claims": [
+        [
+          "2098-9739",
+          "mounting"
+        ],
+        [
+          "2098-9737",
+          "accessories"
+        ]
+      ],
+      "required_products": [
+        "2098-9739",
+        "2098-9737"
+      ],
+      "required_values_units": [],
+      "required_qualifications": [
+        "not established"
+      ],
+      "expected_pages": [
+        2,
+        4
+      ],
+      "evidence_groups": [
+        [
+          "ev_671fb96927fcf0764bbd5a9170aed84ff35f1fad101106b65638d2def41118b4"
+        ],
+        [
+          "ev_9310658c02c03802c1e238a02771d2355e4c54554c81cf4638330436a3119ba8"
+        ]
+      ],
+      "expected_evidence_ids": [
+        "ev_671fb96927fcf0764bbd5a9170aed84ff35f1fad101106b65638d2def41118b4",
+        "ev_9310658c02c03802c1e238a02771d2355e4c54554c81cf4638330436a3119ba8"
+      ],
+      "expected_facts": [],
+      "required_paths": [],
+      "forbidden_claims": [
+        "are interchangeable\b"
+      ]
+    },
+    {
+      "question_id": "HF-004",
+      "question": "How many units of 4098-9778 are in the distributor inventory today?",
+      "category": "unsupported",
+      "split": "heldout",
+      "prior_exposure": null,
+      "live": true,
+      "expected_status": "insufficient_evidence",
+      "expected_claims": [],
+      "required_products": [],
+      "required_values_units": [],
+      "required_qualifications": [],
+      "expected_pages": [],
+      "evidence_groups": [],
+      "expected_evidence_ids": [],
+      "expected_facts": [],
+      "required_paths": [],
+      "forbidden_claims": [
+        "\\d+ units"
+      ]
+    },
+    {
+      "question_id": "HF-005",
+      "question": "Which supervised relay can be reached from the black smoke sensor 4098-9774 via base 4098-9791?",
+      "category": "multihop",
+      "split": "heldout",
+      "prior_exposure": null,
+      "live": true,
+      "expected_status": "answered",
+      "expected_claims": [
+        [
+          "4098-9774",
+          "4098-9791",
+          "2098-9737",
+          "supervised"
+        ]
+      ],
+      "required_products": [
+        "4098-9774",
+        "4098-9791",
+        "2098-9737"
+      ],
+      "required_values_units": [],
+      "required_qualifications": [
+        "supervised"
+      ],
+      "expected_pages": [
+        2,
+        4
+      ],
+      "evidence_groups": [
+        [
+          "ev_8acb91554f9b179743014356c70f2faeb8590f66aefed8a0eaaf48d0db35a796"
+        ],
+        [
+          "ev_9ae9707b6711d7684590eb743963d2be7b064b1913c7afaabac3c0a822455a30",
+          "ev_cfdcf1f1cf00bd474396b7cc5d678b79c0cc7fc95764b89e1ae43703452e5939"
+        ]
+      ],
+      "expected_evidence_ids": [
+        "ev_8acb91554f9b179743014356c70f2faeb8590f66aefed8a0eaaf48d0db35a796",
+        "ev_9ae9707b6711d7684590eb743963d2be7b064b1913c7afaabac3c0a822455a30",
+        "ev_cfdcf1f1cf00bd474396b7cc5d678b79c0cc7fc95764b89e1ae43703452e5939"
+      ],
+      "expected_facts": [
+        "fact_8e55239de87be45af29d3f4003573143b9e9e9559e0bfa9088ae9c2299c9a4fc",
+        "fact_6d86cc121897811b668d1055571dc7249a49d6de72006a217e5881ce6f1cabeb"
+      ],
+      "required_paths": [
+        {
+          "nodes": [
+            "4098-9774",
+            "4098-9791",
+            "2098-9737"
+          ],
+          "predicates": [
+            "COMPATIBLE_WITH",
+            "SUPPORTS_RELAY"
+          ],
+          "fact_ids": [
+            "fact_8e55239de87be45af29d3f4003573143b9e9e9559e0bfa9088ae9c2299c9a4fc",
+            "fact_6d86cc121897811b668d1055571dc7249a49d6de72006a217e5881ce6f1cabeb"
+          ]
+        }
+      ],
+      "forbidden_claims": [
+        "directly compatible"
+      ]
+    },
+    {
+      "question_id": "HF-006",
+      "question": "What is the 4098-9734 heat sensor operating temperature range in both units?",
+      "category": "specification",
+      "split": "heldout",
+      "prior_exposure": null,
+      "live": true,
+      "expected_status": "answered",
+      "expected_claims": [
+        [
+          "4098-9734",
+          "32°F",
+          "150°F",
+          "0°C",
+          "66°C"
+        ]
+      ],
+      "required_products": [
+        "4098-9734"
+      ],
+      "required_values_units": [
+        "32°F",
+        "150°F",
+        "0°C",
+        "66°C"
+      ],
+      "required_qualifications": [
+        "operating"
+      ],
+      "expected_pages": [
+        5
+      ],
+      "evidence_groups": [
+        [
+          "ev_1fa72697ba916713d74e873ee7486e4241c2e492a3405640bc3db8fd4cf46188"
+        ]
+      ],
+      "expected_evidence_ids": [
+        "ev_1fa72697ba916713d74e873ee7486e4241c2e492a3405640bc3db8fd4cf46188"
+      ],
+      "expected_facts": [
+        "fact_c43607ed961e51550e77a6d8586d9d1facd9b53823870479a76d9d1725e9b36a"
+      ],
+      "required_paths": [],
+      "forbidden_claims": [
+        "storage"
+      ]
+    }
+  ]
+}

@@ -1,5 +1,58 @@
 # Build state
 
+## Milestone 8 · 24 December 2026
+
+**Documentation and local verification complete. Submission pending.** The [README](../README.md) is the entry point. Added the [project report](PROJECT_REPORT.md), [setup guide](SETUP_GUIDE.md), [live demo](DEMO_GUIDE.md), [interview guide](INTERVIEW_GUIDE.md) and [submission checklist](SUBMISSION_CHECKLIST.md). Updated the [architecture](ARCHITECTURE.md), [API reference](API_REFERENCE.md), [answer guide](ANSWER_GENERATION.md) and [evaluation report](EVALUATION_REPORT.md). Checked local links, JSON examples and template coverage against Settings. The existing template uses placeholders and the configured generation model.
+
+- Matched the revision 31 PDF digest to the ingestion record. Six pages, nine tables, 43 rows and 21 narrative chunks yielded 64 evidence records. The graph report showed 101 entities, 206 verified facts, 372 nodes and 1,422 relationships. The Gemini Helium extraction run recorded 23 proposals awaiting review, four corroborated and four rejected.
+- Reused the existing graph and index. Docker Desktop and the existing Neo4j container started successfully. Compose reported healthy. The setup script confirmed structure, direct dependencies, settings, Gemini 3.5 Flash-Lite and Neo4j connectivity. The first sandboxed model discovery timed out. The authorized rerun succeeded. Pip reported no broken requirements. Index inspection validated 64 vectors of 384 dimensions.
+- The offline suite returned **136 passed, eight integration tests deselected in 19.31 seconds** using a fresh project-local temporary directory under .venv. Both evaluation datasets passed offline validation. Fresh checkout, dependency installation and artifact rebuilding remain untested in this pass.
+- FastAPI root, health, Swagger, OpenAPI, the SKU graph endpoint and both Streamlit root and health returned HTTP 200. The graph endpoint returned 16 nodes and 22 edges for 4098-9791. All four retrieval modes returned evidence for its supervised relay. Graph retrieval and the Neo4j inspection CLI confirmed both 4098-9734 paths and the IDNet restriction.
+- Two live hybrid requests used gemini-3.5-flash-lite. The relay question returned HTTP 502 claim_validation_failed with no citations. The humidity question returned HTTP 200, validation passed, 10% to 95% RH, page 5, Table 6, row 10. Health then reported generation verified and QA ready. The full live benchmark was left at its recorded baseline.
+- Verified the saved 30-question historical retrieval metrics and 40-question Milestone 7 records. The latter contain 160 retrieval calls and 40 baseline live calls. Answer accuracy was 3/7 vector, 4/7 keyword and 6/7 each graph and hybrid. The proposed 90% target was missed. Six fresh hybrid checks passed. Eight of nine targeted checks passed. Keyword relay comparison still failed validation.
+- Reviewed 19 local screenshots. PDF previews and excerpts remain private. The Git scan covered tracked and untracked visible files and 153 distinct blobs in reachable local history. No configured secret values, common key signatures or restricted file paths matched. Git ignored local credentials, the environment, source PDF, generated data, caches, screenshots and private evaluations. No files were staged, committed or pushed.
+
+The single-datasheet sample, image-only extraction limits, unresolved 2098-9739 and 2098-9737 references, provider availability and intermittent validation failures limit the results. The developer still needs to review and stage the working tree, verify a fresh checkout, commit, push, confirm reviewer access and contact the recruiter. Earlier milestone records follow.
+
+**24 December 2026 · Milestone 7 evaluation complete.** The detailed
+[evaluation report](EVALUATION_REPORT.md) records the reviewed 40-question
+dataset, comparisons across vector, keyword, graph and hybrid retrieval, live
+answer scores, fresh and regression checks, test results and limitations.
+
+## Milestone 7 verification
+
+- Validated 40 manually reviewed revision 31 questions: 18 development and 22
+  held-out, with 10 selected for the common live answer sample. Checked gold
+  evidence IDs, page numbers, facts, qualifications and directed paths against
+  the original PDF and existing graph plan.
+- Recorded **160/160 retrieval requests** across four modes and **40/40 live
+  requests** at `gemini-3.5-flash-lite`, 10 per mode. Hybrid achieved 94.29%
+  Hit@8 and 92.38% Recall@8; keyword achieved 100% Hit@8 and 95.48% Recall@8.
+  Graph and hybrid each scored 6/7 answerable cases correct. Baseline live
+  records include four HTTP failures and the graph/hybrid ambiguity failure.
+- Applied targeted evidence-scope and claim-construction fixes. The six fresh
+  hybrid checks scored 6/6, including qualified technical ranges, separate
+  relay power details, one correct ambiguity response, one correct abstention
+  and the required two-hop path. Eight of nine targeted regression checks
+  completed; keyword mode still returned `claim_validation_failed` on the relay
+  comparison. No retries were sent after this validation failure.
+- The final offline suite passed: **136 passed, 8 integration tests deselected
+  in 14.29 seconds**. Pytest used a fresh `.venv`-local temp path. Its cleanup
+  required Windows access to that directory; no unrelated system files were
+  deleted.
+- Root, OpenAPI and health returned HTTP 200 on API ports 8000 and 8001. The
+  updated UI's prior browser smoke checks covered assistant citations and PDF
+  preview, graph, retrieval lab, overview and document navigation. Git ignored
+  `.env`, the original PDF, QA records and generated evaluation artifacts.
+  Credentials and restricted source content were not included in tracked
+  files. No commit or push was made.
+
+The benchmark covers one datasheet and a small live sample. Vector retrieval
+has lower recall than the other modes. Baseline ambiguity handling is still
+wrong in graph and hybrid, and keyword comparison generation still has one
+validation failure. See the report for exact denominators, scores and
+reproduction commands.
+
 **24 December 2026 · Milestone 6 complete.** The [frontend guide](FRONTEND_GUIDE.md)
 describes the Streamlit application and its local data sources.
 

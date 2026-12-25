@@ -74,7 +74,7 @@ def analyze(question: str) -> QueryAnalysis:
         predicates.extend([R.CONFIG, R.INCLUDES])
     unsupported = bool(
         re.search(
-            r"\b(price|pricing|costs?|warranty|purchase|buy|stock|shipping|weather|population|competitor|weight|lifespan|battery life)\b",
+            r"\b(price|pricing|costs?|warranty|purchase|buy|stock|inventory|shipping|weather|population|competitor|weight|lifespan|battery life)\b",
             lower,
         )
     )

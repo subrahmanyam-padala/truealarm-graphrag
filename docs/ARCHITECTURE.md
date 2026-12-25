@@ -1,4 +1,87 @@
-# TrueAlarm GraphRAG architecture
+﻿# TrueAlarm GraphRAG architecture
+
+## Architecture at a glance
+
+The indexing scripts publish local artifacts. FastAPI loads the checked graph snapshot, the keyword corpus and the vector index. Streamlit calls the API and reads local page images for citation inspection.
+
+```mermaid
+flowchart LR
+    PDF["Technical PDF"] --> I["Ingestion via PyMuPDF and pdfplumber"]
+    I --> E["Evidence chunks"]
+    E --> R["Deterministic extraction"]
+    E -.-> H["Optional Gemini extraction"]
+    R --> V["Fact validation"]
+    H --> V
+    V --> N["Neo4j knowledge graph"]
+    E --> S["Sentence Transformers"]
+    S --> X["NumPy vector index"]
+    E --> B["BM25"]
+    N --> G["Graph traversal"]
+    UI["Streamlit"] --> A["FastAPI"]
+    A --> Q["Query analysis"]
+    Q --> G
+    Q --> B
+    Q --> X
+    G --> F["Weighted RRF"]
+    X --> F
+    B --> F
+    F --> C["Context construction"]
+    C --> L["Gemini answer generation"]
+    L --> D["Claim and citation validation"]
+    C --> D
+    D --> A
+    A --> UI
+    PDF --> UI
+```
+
+## Offline indexing
+
+The setup sequence builds Neo4j before the vector index. The encoder reads the evidence independently of the graph.
+
+```mermaid
+flowchart LR
+    P["PDF"] --> T["Text and table extraction"]
+    T --> E["Evidence generation"]
+    E --> R["Entity and relationship extraction"]
+    R --> V["Validation"]
+    V --> N["Neo4j construction"]
+    E --> M["Embedding generation"]
+    M --> X["Retrieval index"]
+    N -. setup order .-> M
+```
+
+## Online question answering
+
+```mermaid
+flowchart LR
+    U["User question"] --> A["FastAPI"]
+    A --> Q["Query analysis"]
+    Q --> R["Selected retrieval channels"]
+    R --> F["Evidence ranking"]
+    F --> C["Context construction"]
+    C --> G["Gemini"]
+    G --> V["Answer validation"]
+    V --> S["Structured response"]
+    S --> UI["Streamlit"]
+    C -->|Insufficient support| S
+```
+
+## Verified graph example
+
+Both paths start at heat sensor 4098-9734. Page 4, Table 4, row 5 limits this sensor to IDNet on 4100ES, 4010ES and 4007ES. Both bases exclude 2120 CDT. The relay links are supported by page 2 and page 4, Table 3.
+
+```mermaid
+flowchart LR
+    S["Sensor 4098-9734"] -->|COMPATIBLE_WITH| B["Base 4098-9791"]
+    S -->|COMPATIBLE_WITH| C["Base 4098-9780"]
+    B -->|SUPPORTS_RELAY| R["Supervised relay 2098-9737"]
+    C -->|SUPPORTS_RELAY| T["Supervised relay 4098-9860"]
+    E["Page 4 Table 4 row 5"] -. restriction .-> S
+    F["Page 2 and page 4 Table 3 row 5"] -. support .-> R
+    G["Page 2 and page 4 Table 3 row 7"] -. support .-> T
+```
+
+The dotted lines identify sources. The arrows describe observed directed facts. A path through a base establishes only the two displayed relationships.
 
 ## Current runtime
 
@@ -18,6 +101,7 @@ named volume. The database ports are available only on loopback.
 | `app/graph/connection.py` | Own the Neo4j driver, bound connection acquisition and open one short session per probe. |
 | `ui/streamlit_app.py` | Route five Streamlit views and manage session-local health and navigation. |
 | `scripts/verify_setup.py` | Verify installation and, on request, live connectivity. |
+| `evaluation/qa_runner.py`, `qa_scorer.py`, `qa_metrics.py` | Validate the pinned datasheet question set, call existing retrieval and answer endpoints, score evidence and answer outcomes, and aggregate private run records. |
 | `tests/` | Exercise configuration, HTTP contracts and driver behavior with mock dependencies. Private PDF, stored graph, Gemini and Neo4j checks are independently opt-in. |
 
 ## Availability and failure handling

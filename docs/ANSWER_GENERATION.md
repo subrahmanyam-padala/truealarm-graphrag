@@ -1,4 +1,4 @@
-# Grounded answer generation
+﻿# Grounded answer generation
 
 ## Pipeline
 
@@ -8,7 +8,7 @@ POST /ask
   -> check source hashes, vector index and live graph snapshot
   -> run the selected M4 retrieval channels
   -> bind returned claims to retrieved evidence and verified graph facts
-  -> send only approved, complete wordings and aliased excerpts to Gemini Helium
+  -> send only approved, complete wordings and aliased excerpts to Gemini 3.5 Flash-Lite
   -> validate every structured claim, fact and citation
   -> return a Pydantic response
 ```
@@ -29,7 +29,7 @@ prompt override or secret disclosure patterns receive a safe abstention.
 Retrieved excerpts with similar instructions are excluded. This rejects
 obvious attacks. It cannot detect every paraphrase or encoding.
 
-The configured account resolved the display label Gemini Helium to API ID
+The historical extraction run resolved the display label Gemini Helium to API ID
 `gemini-helium`. The account also exposed `gemini-3.5-flash-lite`, which
 completed a live structured answer and passed local claim and citation
 validation. The project `.env.example` uses that verified model; the client
@@ -134,7 +134,7 @@ cannot silently serve stale graph claims.
   or conflict disclosure.
 
 Clients receive fixed error codes and no provider response, prompt, stack
-trace or credential. API responses use no-store caching.
+trace or credential. Answer and health responses use no-store caching.
 
 ## Reproduction
 
@@ -163,10 +163,10 @@ Retrieve without a Gemini call:
 
 ```powershell
 Invoke-RestMethod -Uri "http://127.0.0.1:8000/retrieve" -Method Post -ContentType "application/json" -Body (@{query="What is the humidity range?";mode="keyword"}|ConvertTo-Json)
-..venv\Scripts\python.exe scripts\ask_question.py --query "Which supervised relay is supported by 4098-9791?" --mode hybrid
+.\.venv\Scripts\python.exe scripts\ask_question.py --query "Which supervised relay is supported by 4098-9791?" --mode hybrid
 ```
 
-## Preliminary live verification
+## Historical preliminary live verification
 
 The original PDF hash matched the ingested source. Its visible text confirms
 the sensor's additional set point, IDNet restriction and named panels, both
