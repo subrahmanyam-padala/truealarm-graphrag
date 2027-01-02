@@ -1,4 +1,4 @@
-import { configure, render, screen, fireEvent } from '@testing-library/react'
+import { act, configure, render, screen, fireEvent } from '@testing-library/react'
 import { MemoryRouter } from 'react-router-dom'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { expect, it, vi } from 'vitest'
@@ -9,9 +9,17 @@ vi.mock('recharts', () => ({}))
 vi.mock('../features/PdfViewer', () => ({
   default: ({ page }: { page: number }) => <div>PDF {page}</div>,
 }))
-vi.mock('cytoscape', () => ({
-  default: () => ({ on: vi.fn(), resize: vi.fn(), destroy: vi.fn() }),
-}))
+const graphInstances = vi.hoisted(() => [] as import('cytoscape').Core[])
+vi.mock('cytoscape', async (importOriginal) => {
+  const { default: cytoscape } = await importOriginal<{ default: typeof import('cytoscape') }>()
+  return {
+    default: (options: cytoscape.CytoscapeOptions) => {
+      const cy = cytoscape({ ...options, container: undefined, headless: true, styleEnabled: true })
+      graphInstances.push(cy)
+      return cy
+    },
+  }
+})
 configure({ asyncUtilTimeout: 5000 })
 
 function renderApp(
@@ -140,4 +148,90 @@ it('selects a graph node and filters by predicate', async () => {
     target: { value: 'SUPPORTS_RELAY' },
   })
   expect(screen.getByText(/2 nodes · 1 edges/)).toBeVisible()
+})
+
+it.each(['unavailable', 'denied'])(
+  'expands in place and exits with Escape when fullscreen is %s',
+  async (mode) => {
+    const fetch = renderApp('/knowledge-graph')
+    fireEvent.click(await screen.findByText('A · Base'))
+    const workspace = screen
+      .getByRole('img', { name: /Directed graph/ })
+      .closest('.graph-workspace')!
+    Object.defineProperty(workspace, 'requestFullscreen', {
+      value: mode === 'denied' ? vi.fn().mockRejectedValue(new Error('Denied')) : undefined,
+    })
+    const cy = graphInstances.at(-1)!
+    cy.viewport({ zoom: 1.5, pan: { x: 11, y: 17 } })
+    click('Hide details')
+    expect(screen.queryByText('Supporting evidence')).not.toBeVisible()
+    click('Show details')
+    expect(screen.getByText('Supporting evidence')).toBeVisible()
+    click('Full Screen')
+    expect(workspace).toHaveClass('expanded')
+    click('Show details')
+    expect(screen.getByText('Supporting evidence')).toBeVisible()
+    fireEvent.keyDown(document, { key: 'Escape' })
+    expect(workspace).not.toHaveClass('expanded')
+    expect(cy.zoom()).toBe(1.5)
+    expect(cy.pan()).toEqual({ x: 11, y: 17 })
+    expect(graphInstances.at(-1)).toBe(cy)
+    expect(fetch.mock.calls.filter(([url]) => url.includes('/graph?'))).toHaveLength(1)
+  },
+)
+
+it('synchronizes browser fullscreen changes and exits on request', async () => {
+  renderApp('/knowledge-graph')
+  const button = await screen.findByRole('button', { name: 'Full Screen' })
+  const workspace = button.closest('.graph-workspace')!
+  const fullscreen = (element: Element | null) => {
+    Object.defineProperty(document, 'fullscreenElement', { configurable: true, value: element })
+    fireEvent(document, new Event('fullscreenchange'))
+  }
+  const request = vi.fn(async () => fullscreen(workspace))
+  const exit = vi.fn(async () => fullscreen(null))
+  Object.defineProperty(workspace, 'requestFullscreen', { value: request })
+  Object.defineProperty(document, 'exitFullscreen', { configurable: true, value: exit })
+  try {
+    fireEvent.click(button)
+    expect(request).toHaveBeenCalledOnce()
+    fullscreen(null)
+    expect(button).toHaveAccessibleName('Full Screen')
+    fireEvent.click(button)
+    click('Exit Full Screen')
+    expect(exit).toHaveBeenCalledOnce()
+    expect(workspace).not.toHaveClass('expanded')
+  } finally {
+    Reflect.deleteProperty(document, 'fullscreenElement')
+    Reflect.deleteProperty(document, 'exitFullscreen')
+  }
+})
+
+it('fits the resized canvas only when its dimensions change and retains selection across themes', async () => {
+  renderApp('/knowledge-graph')
+  let resize!: () => void
+  vi.stubGlobal(
+    'ResizeObserver',
+    class {
+      constructor(callback: () => void) {
+        resize = callback
+      }
+      observe() {}
+      disconnect() {}
+    },
+  )
+  fireEvent.click(await screen.findByText('A · Base'))
+  const host = screen.getByRole('img', { name: /Directed graph/ })
+  const cy = graphInstances.at(-1)!
+  const fit = vi.spyOn(cy, 'fit')
+  Object.defineProperties(host, { clientWidth: { value: 850 }, clientHeight: { value: 600 } })
+  resize()
+  resize()
+  expect(fit).toHaveBeenCalledOnce()
+  click('Fit graph')
+  expect(fit).toHaveBeenCalledTimes(2)
+  await act(async () => click('Dark mode'))
+  expect(cy.getElementById('A').hasClass('current')).toBe(true)
+  expect(graphInstances.at(-1)).toBe(cy)
+  click('Light mode')
 })

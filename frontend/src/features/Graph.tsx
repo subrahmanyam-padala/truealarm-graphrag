@@ -1,152 +1,75 @@
-import { useEffect, useMemo, useRef, useState } from 'react'
-import cytoscape, { type Core, type ElementDefinition } from 'cytoscape'
-import { Maximize, Minus, Plus, RotateCcw, Search } from 'lucide-react'
-import { useDocument, useGraph, type Graph as Subgraph } from '../api/client'
+import { useCallback, useLayoutEffect, useMemo, useRef, useState } from 'react'
+import { PanelRightClose, PanelRightOpen, Search } from 'lucide-react'
+import { useDocument, useGraph } from '../api/client'
 import { CitationLink } from '../components/Evidence'
 import { Button } from '../components/ui/button'
-const colors = {
-  Product: '#2563eb',
-  ControlUnit: '#087d71',
-  Protocol: '#854ad9',
-  Specification: '#ab620d',
-  Configuration: '#137aaf',
-  Certification: '#b43a76',
-  Fact: '#5b6279',
-  Evidence: '#0b758b',
-  Document: '#495c78',
-}
-const short = (id: string) => (id.length > 24 ? id.slice(0, 10) + '…' : id)
-const human = (s: string) => s.replaceAll('_', ' ').toLowerCase()
-function Canvas({ data, select }: { data: Subgraph; select: (id: string) => void }) {
-  const host = useRef<HTMLDivElement>(null)
-  const instance = useRef<Core | null>(null)
-  useEffect(() => {
-    if (!host.current) return
-    const elements: ElementDefinition[] = [
-      ...data.nodes.map((n) => ({
-        data: { id: n.canonical_id, label: short(n.canonical_id), color: colors[n.entity_type] },
-      })),
-      ...data.edges.map((e) => ({
-        data: { id: e.fact_id, source: e.subject, target: e.object, label: human(e.predicate) },
-      })),
-    ]
-    const cy = cytoscape({
-      container: host.current,
-      elements,
-      minZoom: 0.25,
-      maxZoom: 2.4,
-      wheelSensitivity: 0.18,
-      layout: {
-        name: 'cose',
-        animate: false,
-        fit: true,
-        padding: 35,
-        nodeRepulsion: 10000,
-        idealEdgeLength: 125,
-      },
-      style: [
-        {
-          selector: 'node',
-          style: {
-            'background-color': 'data(color)',
-            label: 'data(label)',
-            'font-size': 14,
-            'font-weight': 600,
-            'text-valign': 'center',
-            'text-halign': 'center',
-            color: '#fff',
-            shape: 'round-rectangle',
-            width: 112,
-            height: 42,
-          },
-        },
-        {
-          selector: 'edge',
-          style: {
-            'curve-style': 'bezier',
-            'line-color': '#8294ab',
-            'target-arrow-color': '#8294ab',
-            'target-arrow-shape': 'triangle',
-            width: 2,
-            label: 'data(label)',
-            'font-size': 11,
-            color: '#64748b',
-            'text-background-color': '#ffffff',
-            'text-background-opacity': 1,
-            'text-background-padding': '3px',
-            'text-rotation': 'autorotate',
-          },
-        },
-        {
-          selector: ':selected',
-          style: {
-            'border-width': 3,
-            'border-color': '#38bdf8',
-            'line-color': '#2563eb',
-            'target-arrow-color': '#2563eb',
-          },
-        },
-      ],
-    })
-    instance.current = cy
-    cy.on('tap', 'node, edge', (e) => select(e.target.id()))
-    const resize = new ResizeObserver(() => cy.resize())
-    resize.observe(host.current)
-    return () => {
-      resize.disconnect()
-      cy.destroy()
-      instance.current = null
+import GraphCanvas, { colors, human, label } from './GraphCanvas'
+
+function useFullscreen() {
+  const workspace = useRef<HTMLDivElement>(null)
+  const [expanded, setExpanded] = useState(false)
+  const exit = useCallback(() => {
+    if (document.fullscreenElement === workspace.current && workspace.current) {
+      void document.exitFullscreen().catch(() => setExpanded(false))
+    } else setExpanded(false)
+  }, [])
+
+  useLayoutEffect(() => {
+    const element = workspace.current
+    function sync() {
+      setExpanded(document.fullscreenElement === element)
     }
-  }, [data, select])
-  function zoom(factor: number) {
-    const cy = instance.current
-    if (cy)
-      cy.zoom({
-        level: cy.zoom() * factor,
-        renderedPosition: { x: cy.width() / 2, y: cy.height() / 2 },
+    function escape(event: KeyboardEvent) {
+      if (event.key === 'Escape' && !event.defaultPrevented) exit()
+    }
+    document.addEventListener('fullscreenchange', sync)
+    if (expanded) document.addEventListener('keydown', escape)
+    return () => {
+      document.removeEventListener('fullscreenchange', sync)
+      document.removeEventListener('keydown', escape)
+    }
+  }, [expanded, exit])
+
+  useLayoutEffect(() => {
+    const element = workspace.current
+    return () => {
+      if (element && document.fullscreenElement === element)
+        void document.exitFullscreen().catch(() => {})
+    }
+  }, [])
+
+  function toggle() {
+    if (expanded) return exit()
+    const element = workspace.current!
+    // Expand immediately so the canvas can save its camera before the browser resizes.
+    setExpanded(true)
+    if (element.requestFullscreen && document.fullscreenEnabled !== false) {
+      void element.requestFullscreen().catch(() => {
+        // The same workspace remains expanded in the viewport if native mode is denied.
       })
+    }
   }
-  return (
-    <div className="network">
-      <div
-        ref={host}
-        className="cy"
-        role="img"
-        aria-label="Directed graph. Select a node or relationship using the inspection list below."
-      />
-      <div className="zoom">
-        <Button variant="icon" aria-label="Zoom in" onClick={() => zoom(1.2)}>
-          <Plus />
-        </Button>
-        <Button variant="icon" aria-label="Zoom out" onClick={() => zoom(1 / 1.2)}>
-          <Minus />
-        </Button>
-        <Button
-          variant="icon"
-          aria-label="Fit graph"
-          onClick={() => instance.current?.fit(undefined, 35)}
-        >
-          <Maximize />
-        </Button>
-        <Button
-          variant="icon"
-          aria-label="Reset layout"
-          onClick={() =>
-            instance.current?.layout({ name: 'cose', animate: false, fit: true, padding: 35 }).run()
-          }
-        >
-          <RotateCcw />
-        </Button>
-      </div>
-    </div>
-  )
+  return { workspace, expanded, toggle }
 }
+
 export default function Graph() {
   const [input, setInput] = useState('')
   const [sku, setSku] = useState('')
   const [type, setType] = useState('')
   const [id, setId] = useState('')
   const [filter, setFilter] = useState('')
+  const { workspace, expanded, toggle } = useFullscreen()
+  const [details, setDetails] = useState(() => window.innerWidth > 1100)
+  const [overlay, setOverlay] = useState(false)
+  const showDetails = expanded ? overlay : details
+  const select = useCallback(
+    (id: string) => {
+      setId(id)
+      if (expanded) setOverlay(true)
+      else setDetails(true)
+    },
+    [expanded],
+  )
   const graph = useGraph(sku)
   const doc = useDocument()
   const data = useMemo(() => {
@@ -157,7 +80,12 @@ export default function Graph() {
     )
     return { edges, nodes }
   }, [graph.data, type])
-  const node = data.nodes.find((n) => n.canonical_id === id)
+  const nodes = useMemo(() => new Map(data.nodes.map((n) => [n.canonical_id, n])), [data.nodes])
+  const node = nodes.get(id)
+  const name = (key: string) => {
+    const match = nodes.get(key)
+    return match ? label(match) : key
+  }
   const edge = data.edges.find((e) => e.fact_id === id)
   const related = edge ? [edge] : data.edges.filter((e) => e.subject === id || e.object === id)
   const refs = doc.data?.evidence.filter((c) =>
@@ -165,13 +93,12 @@ export default function Graph() {
   )
   const matches = (value: string) => value.toLowerCase().includes(filter.toLowerCase())
   return (
-    <div className="page">
+    <div ref={workspace} className={'page graph-workspace' + (expanded ? ' expanded' : '')}>
       <div className="title">
         <h2>Explore verified relationships</h2>
-        <p>Search a product number or inspect the displayed neighborhood.</p>
       </div>
       <form
-        className="row wrap panel"
+        className="row wrap panel graph-search"
         onSubmit={(e) => {
           e.preventDefault()
           setSku(input.trim())
@@ -218,6 +145,9 @@ export default function Graph() {
           ))}
         </select>
       </form>
+      {expanded && (graph.isPending || graph.isError || !data.nodes.length) && (
+        <Button onClick={toggle}>Exit Full Screen</Button>
+      )}
       {graph.isPending ? (
         <p role="status">Loading graph…</p>
       ) : graph.isError ? (
@@ -225,12 +155,31 @@ export default function Graph() {
       ) : !data.nodes.length ? (
         <p>No matching nodes in this neighborhood.</p>
       ) : (
-        <div className="split graph">
-          <section className="panel">
-            <h3>
-              Displayed subgraph · {data.nodes.length} nodes · {data.edges.length} edges
-            </h3>
-            <Canvas data={data} select={setId} />
+        <div className={'graph' + (showDetails ? ' with-details' : '')}>
+          <section className="panel graph-main">
+            <div className="row graph-status">
+              <h3>
+                Displayed subgraph · {data.nodes.length} nodes · {data.edges.length} edges
+              </h3>
+              <Button
+                aria-controls="graph-details"
+                aria-expanded={showDetails}
+                onClick={() => (expanded ? setOverlay(!overlay) : setDetails(!details))}
+              >
+                {showDetails ? <PanelRightClose size={16} /> : <PanelRightOpen size={16} />}
+                {showDetails ? 'Hide details' : 'Show details'}
+              </Button>
+            </div>
+            <GraphCanvas
+              data={data}
+              selected={id}
+              select={select}
+              expanded={expanded}
+              toggle={() => {
+                setOverlay(false)
+                toggle()
+              }}
+            />
             <div className="row wrap legend">
               {[...new Set(data.nodes.map((n) => n.entity_type))].map((t) => (
                 <small key={t}>
@@ -240,7 +189,12 @@ export default function Graph() {
               ))}
             </div>
           </section>
-          <section className="panel">
+          <section
+            className="panel graph-details"
+            id="graph-details"
+            hidden={!showDetails}
+            aria-label="Graph details"
+          >
             <h3>Inspect selection</h3>
             {node || edge ? (
               <>
@@ -275,9 +229,10 @@ export default function Graph() {
                   <button
                     key={n.canonical_id}
                     aria-pressed={n === node}
-                    onClick={() => setId(n.canonical_id)}
+                    title={n.canonical_id}
+                    onClick={() => select(n.canonical_id)}
                   >
-                    {short(n.canonical_id)} · {n.category}
+                    {label(n)} · {n.category}
                   </button>
                 ))}
               {data.edges
@@ -286,9 +241,10 @@ export default function Graph() {
                   <button
                     key={e.fact_id}
                     aria-pressed={e === edge}
-                    onClick={() => setId(e.fact_id)}
+                    title={e.predicate}
+                    onClick={() => select(e.fact_id)}
                   >
-                    {short(e.subject)} → {human(e.predicate)} → {short(e.object)}
+                    {name(e.subject)} → {human(e.predicate)} → {name(e.object)}
                   </button>
                 ))}
             </div>
