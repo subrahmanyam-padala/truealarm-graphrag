@@ -69,3 +69,6 @@ Thumbs.db
 /data/graph/
 /data/qa/
 .graph-cache/
+# Personal preparation documents
+docs/INTERVIEW_GUIDE.md
+docs/SUBMISSION_CHECKLIST.md
