@@ -6,7 +6,7 @@ from pathlib import Path
 from typing import Literal
 from urllib.parse import urlsplit
 
-from pydantic import Field, SecretStr, field_validator
+from pydantic import AliasChoices, Field, SecretStr, field_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -14,7 +14,7 @@ ROOT = Path(__file__).resolve().parents[1]
 
 class Settings(BaseSettings):
     model_config = SettingsConfigDict(
-        env_file=ROOT / ".env",
+        env_file=ROOT / ".env.v2",
         env_file_encoding="utf-8-sig",
         extra="ignore",
         hide_input_in_errors=True,
@@ -31,7 +31,11 @@ class Settings(BaseSettings):
 
     neo4j_uri: str = "bolt://localhost:7687"
     neo4j_username: str = Field("neo4j", min_length=1)
-    neo4j_password: SecretStr = SecretStr("")
+    neo4j_password: SecretStr = Field(
+        SecretStr(""), validation_alias=AliasChoices(
+            "V2_NEO4J_PASSWORD", "NEO4J_PASSWORD", "neo4j_password"
+        )
+    )
     neo4j_database: str = Field("neo4j", min_length=1)
 
     gemini_api_key: SecretStr = SecretStr("")
@@ -62,9 +66,11 @@ class Settings(BaseSettings):
     max_context_tokens: int = Field(4000, ge=128, le=64000)
 
     data_dir: Path = Path("data")
+    vector_backend: Literal["neo4j", "numpy"] = "neo4j"
+    model_cache_dir: Path = ROOT / "data/models"
     pdf_path: Path = Path("data/raw/1-S4098-0019.pdf")
 
-    @field_validator("data_dir", "pdf_path")
+    @field_validator("data_dir", "pdf_path", "model_cache_dir")
     @classmethod
     def absolute_path(cls, value: Path) -> Path:
         return (ROOT / value).resolve()
@@ -110,7 +116,21 @@ class Settings(BaseSettings):
             host = f"[{host}]"
         return f"http://{host}:{self.app_port}"
 
+    def require_v2(self):
+        if (self.neo4j_uri != "bolt://127.0.0.1:7688"
+                or self.data_dir != ROOT / "data/v2"
+                or self.app_port != 8001 or self.backend_url != "http://127.0.0.1:8001"
+                or self.backend_base_url not in (None, self.backend_url)):
+            raise ValueError("V2 requires local Bolt 7688, API 8001 and data/v2")
+
 
 @lru_cache
 def get_settings() -> Settings:
-    return Settings()
+    # Never read the V1 dotenv file.
+    if Settings.model_config["env_file"] is None:
+        return Settings()
+    config = Settings(_env_file=(ROOT / ".env.v2.example", ROOT / ".env.v2"))
+    config.require_v2()
+    if config.neo4j_password.get_secret_value() in ("", "replace_with_local_password"):
+        raise ValueError("Set V2_NEO4J_PASSWORD in .env.v2")
+    return config

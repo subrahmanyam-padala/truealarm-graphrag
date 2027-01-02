@@ -1,4 +1,4 @@
-﻿# TrueAlarm GraphRAG
+# TrueAlarm GraphRAG
 
 A local technical datasheet assistant that answers product questions with PDF citations and directed relationship diagrams. It indexes TrueAlarm document 1-S4098-0019, revision 31 (June 2023).
 
@@ -14,7 +14,7 @@ GraphRAG makes the intermediate base explicit. A user can follow sensor 4098-973
 flowchart LR
     P["PDF"] --> E["Text and table evidence"]
     E --> G["Validated facts in Neo4j"]
-    E --> I["MiniLM vectors and BM25"]
+    E --> I["Neo4j vector index and BM25"]
     U["Streamlit"] --> A["FastAPI"]
     A --> R["Query analysis and retrieval"]
     G --> R
@@ -26,7 +26,7 @@ flowchart LR
     A --> U
 ```
 
-**Offline indexing.** PyMuPDF and pdfplumber extract six pages and nine logical tables. The 21 narrative chunks and 43 table rows form 64 evidence records. Rules extract entities and qualified facts. Optional Gemini Helium extraction proposed 31 statements in the recorded build. Four matched rules, four were rejected and 23 await review. The graph stores 101 domain entities and 206 verified facts across 372 nodes and 1,422 relationships including provenance. Sentence Transformers encodes 384-dimensional vectors for NumPy search.
+**Offline indexing.** PyMuPDF and pdfplumber extract six pages and nine logical tables. The 21 narrative chunks and 43 table rows form 64 evidence records. Rules extract entities and qualified facts. Optional Gemini Helium extraction proposed 31 statements in the recorded build. Four matched rules, four were rejected and 23 await review. The graph stores 101 domain entities and 206 verified facts across 372 nodes and 1,422 relationships including provenance. Sentence Transformers encodes 384-dimensional vectors stored on Neo4j Evidence nodes for native cosine search.
 
 **Online questions.** FastAPI identifies SKUs and intent. Vector search finds similar wording, BM25 matches terms and graph traversal follows verified edges. Hybrid weighted reciprocal rank fusion gives graph ranks twice the weight of either text channel and adds an exact SKU bonus. The ranker reserves evidence for complete paths. Gemini 3.5 Flash-Lite selects approved claims. Pydantic and local checks enforce wording, source IDs and required claims before Streamlit displays the response.
 
@@ -34,12 +34,14 @@ See the [full architecture and workflows](docs/ARCHITECTURE.md), [graph schema](
 
 ## Run locally
 
+V2 uses isolated Neo4j storage and .env.v2. Follow the [migration guide](docs/NEO4J_VECTOR_INDEX.md) for existing artifacts, or the setup guide for a fresh build. The default backend is Neo4j. NumPy remains available for explicit comparison and rollback.
+
 Use Windows PowerShell, Git, Python 3.12, Docker Desktop with Compose and an authorized copy of the PDF. Live answers require a Gemini key and permission to send selected evidence. The PDF, model cache, graph records, vectors and private evaluation outputs are excluded from Git.
 
 For a fresh checkout, follow the [complete setup guide](docs/SETUP_GUIDE.md). It covers dependency installation, credentials, the source checksum and reproduction. The core build sequence after setup is below.
 
 ```powershell
-docker compose up -d --wait --wait-timeout 180 neo4j
+docker compose --env-file .env.v2 -f docker-compose.v2.yml up -d --wait --wait-timeout 180 neo4j
 .\.venv\Scripts\python.exe scripts\verify_setup.py --neo4j
 .\.venv\Scripts\python.exe scripts\ingest_pdf.py
 .\.venv\Scripts\python.exe scripts\build_graph.py --dry-run
@@ -53,17 +55,17 @@ docker compose up -d --wait --wait-timeout 180 neo4j
 Start Docker Desktop. From the project root, start Neo4j and the API in terminal 1.
 
 ```powershell
-docker compose up -d --wait --wait-timeout 180 neo4j
+docker compose --env-file .env.v2 -f docker-compose.v2.yml up -d --wait --wait-timeout 180 neo4j
 .\.venv\Scripts\python.exe -m app.main
 ```
 
 After API startup, run Streamlit in terminal 2.
 
 ```powershell
-.\.venv\Scripts\python.exe -m streamlit run ui\streamlit_app.py --server.address=127.0.0.1 --browser.gatherUsageStats=false
+.\.venv\Scripts\python.exe -m streamlit run ui\streamlit_app.py --server.address=127.0.0.1 --server.port=8502 --browser.gatherUsageStats=false
 ```
 
-Open [the assistant](http://127.0.0.1:8501) and [Swagger](http://127.0.0.1:8000/docs).
+Open [the assistant](http://127.0.0.1:8502) and [Swagger](http://127.0.0.1:8001/docs).
 
 ## Explore the application
 
@@ -90,6 +92,10 @@ Try “What is the price of 4098-9714?” to see abstention. The [live demonstra
 See [request and response examples](docs/API_REFERENCE.md).
 
 ## Evaluation
+
+### Milestone 9 paired retrieval
+
+Each backend ran all 40 questions in all four modes. Both reached 51.90% vector recall and 92.38% hybrid recall at eight. Median vector latency rose from 37.81 ms to 65.08 ms and hybrid from 41.48 ms to 64.83 ms. The [comparison](docs/EVALUATION_REPORT.md) includes the split results and ranking changes. The following V1 results are historical.
 
 ### Historical Milestone 4 retrieval benchmark
 
@@ -124,9 +130,9 @@ After targeted fixes, six fresh hybrid checks passed and eight of nine regressio
 .\.venv\Scripts\python.exe -m evaluation.qa_runner offline
 ```
 
-The final offline run passed **136 tests** with eight integration tests deselected. Use the [Windows temporary directory procedure](docs/SETUP_GUIDE.md) if pytest encounters access errors. Dataset validation requires the local source and graph plan.
+The V2 offline suite passed **153 tests** with ten integration tests deselected. Five selected integration tests passed separately. Use the [Windows temporary directory procedure](docs/SETUP_GUIDE.md) if pytest encounters access errors. Dataset validation requires the local source and graph plan.
 
-The final live humidity check passed. The direct relay question retrieved evidence in all four modes but the hybrid generation failed validation in the final smoke check. The source discrepancy between 2098-9739 and 2098-9737 remains unresolved. Image-only details, provider availability and the small single-document sample limit coverage. Future work includes better comparison grounding, more independently reviewed manuals and targeted tests for incomplete citation groups.
+The V1 live humidity check passed. The direct relay question retrieved evidence in all four modes but the hybrid generation failed validation in the V1 smoke check. The source discrepancy between 2098-9739 and 2098-9737 remains unresolved. Image-only details, provider availability and the small single-document sample limit coverage. Future work includes better comparison grounding, more independently reviewed manuals and targeted tests for incomplete citation groups.
 
 ## Repository map
 

@@ -1,4 +1,33 @@
-﻿# Milestone 7 evaluation report
+# Milestone 9 paired retrieval comparison
+
+2 January 2027 | Revision 31 | 64 evidence records | 384 dimensions
+
+Each backend ran the same 40 reviewed questions in four modes. Each pair used one shared query embedding and identical corpus vectors, verified by exact float32 equality. The order alternated by question. Candidate count was ten and final K was eight. The run included specifications, exact SKUs, compatibility, two-hop paths, ambiguous identifiers, pricing, panel restrictions and power comparisons. There were **zero failures in 320 retrievals**. No Gemini calls were made.
+
+The quality columns apply to both backends. Hit, precision, recall and MRR use 35 evidence-bearing cases, including 15 development and 20 held-out. Path completeness uses all required paths per question on five cases, one development and four held-out. Overlap is mean intersection divided by union of returned evidence IDs, counting two empty lists as identical. Times in milliseconds include the shared encoding time for vector and hybrid. They exclude HTTP, API readiness and startup. The first request per mode is included.
+
+| Split | Mode | Hit@8 | Precision@8 | Recall@8 | MRR | Paths | Overlap | NumPy median / p95 | Neo4j median / p95 |
+| --- | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| all | vector | 54.29% | 11.43% | 51.90% | 0.4352 | 0% | 97.78% | 37.81 / 52.66 | 65.08 / 84.69 |
+| all | keyword | 100.00% | 22.50% | 95.48% | 0.8952 | 0% | 100.00% | 2.72 / 4.09 | 2.79 / 4.17 |
+| all | graph | 91.43% | 21.07% | 86.67% | 0.9143 | 80% | 100.00% | 2.31 / 9.38 | 2.22 / 8.83 |
+| all | hybrid | 94.29% | 22.14% | 92.38% | 0.9184 | 80% | 98.33% | 41.48 / 60.02 | 64.83 / 87.09 |
+| development | vector | 53.33% | 14.17% | 51.11% | 0.4556 | 0% | 98.77% | 35.56 / 95.03 | 54.51 / 119.62 |
+| development | keyword | 100.00% | 25.83% | 94.44% | 0.8667 | 0% | 100.00% | 2.79 / 4.83 | 2.85 / 4.17 |
+| development | graph | 100.00% | 25.83% | 95.56% | 1.0000 | 100% | 100.00% | 2.65 / 9.37 | 2.53 / 7.62 |
+| development | hybrid | 100.00% | 25.83% | 95.56% | 1.0000 | 100% | 98.77% | 39.38 / 93.82 | 62.02 / 122.40 |
+| heldout | vector | 55.00% | 9.38% | 52.50% | 0.4200 | 0% | 96.97% | 40.22 / 49.56 | 71.58 / 81.20 |
+| heldout | keyword | 100.00% | 20.00% | 96.25% | 0.9167 | 0% | 100.00% | 2.57 / 4.09 | 2.74 / 4.46 |
+| heldout | graph | 85.00% | 17.50% | 80.00% | 0.8500 | 75% | 100.00% | 1.96 / 9.56 | 2.05 / 9.69 |
+| heldout | hybrid | 90.00% | 19.38% | 90.00% | 0.8571 | 75% | 97.98% | 42.98 / 55.60 | 66.03 / 87.09 |
+
+The 23.26 s startup included loading the encoder, verified graph and both vector collections. The first vector query took 95.03 ms with NumPy and 119.62 ms with Neo4j. First hybrid times were 93.82 and 122.40 ms. This was a single process with a preexisting model cache and running database. Cold disk performance was unmeasured. Migration and index readiness took 741.38 and 813.65 ms separately.
+
+Neo4j added 27.27 ms to median vector latency and 23.36 ms to median hybrid latency. Network and database work add overhead to a small exact-search workload. Fifteen ranked lists changed, eight by order only and seven by membership. The ordered subsequence of reviewed evidence IDs was identical for all pairs. Graph and hybrid each covered four of five required path cases. Both backends missed held-out QA-028. The question requests coil voltage through a configuration. The current multi-hop guard also requires a relay endpoint when relay is mentioned, so the configuration-to-specification path yields insufficient evidence. The original baseline below had graph recall of 85.24% and hybrid MRR of 0.8955. The current paired NumPy and Neo4j results both reached 86.67% and 0.9184 respectively. The historical run predates targeted retrieval changes.
+
+The initial single-candidate test missed one self-match. With ten candidates and an output limit of one, all 64 passed. The benchmark already used ten candidates. The results establish parity on these targets only. The historical keyword comparison validation failure remains open. See the [migration guide](NEO4J_VECTOR_INDEX.md).
+
+# Milestone 7 evaluation report
 
 **Date:** 24 December 2026  
 **Dataset:** TrueAlarm datasheet revision 31, SHA-256

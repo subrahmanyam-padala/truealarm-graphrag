@@ -1,4 +1,4 @@
-﻿# Local API reference
+# Local API reference
 
 FastAPI binds to the configured loopback host and port. Open `/docs` for the
 generated request and response schemas. The API has no login or conversation
@@ -75,7 +75,7 @@ facts. Defaults are 30 nodes and 40 edges. The SKU input accepts up to 32 charac
 
 ## GET /health
 
-Health takes no parameters. HTTP 503 indicates disconnected Neo4j. HTTP 200 can coexist with qa_ready false. Inspect the flags for the configured mode. Returns application, Neo4j, source freshness, vector index and encoder
+Health takes no parameters. V2 adds vector_backend, vector_index_name, embedding_model, embedding_dimensions, embedded_evidence_count and retrieval_ready. Retrieval diagnostics include vector_backend. The example below predates these additions. HTTP 503 indicates disconnected Neo4j. HTTP 200 can coexist with qa_ready false. Inspect the flags for the configured mode. Returns application, Neo4j, source freshness, vector index and encoder
 readiness, Gemini configuration and model discovery, observed generation
 success, last safe provider error and overall configured-mode readiness.
 The endpoint never sends a generation request. A provider 429 changes QA
@@ -106,14 +106,14 @@ credentials are not returned.
 $python = ".\.venv\Scripts\python.exe"
 & $python -m app.main
 # Run the remaining commands in a second terminal.
-Invoke-RestMethod http://127.0.0.1:8000/
-Invoke-RestMethod http://127.0.0.1:8000/health
-Invoke-RestMethod "http://127.0.0.1:8000/graph?sku=4098-9791"
+Invoke-RestMethod http://127.0.0.1:8001/
+Invoke-RestMethod http://127.0.0.1:8001/health
+Invoke-RestMethod "http://127.0.0.1:8001/graph?sku=4098-9791"
 $search = @{ query = "Which supervised relay is supported by 4098-9791?"; mode = "graph" } | ConvertTo-Json
-Invoke-RestMethod -Uri http://127.0.0.1:8000/retrieve -Method Post -ContentType "application/json" -Body $search
-Invoke-WebRequest http://127.0.0.1:8000/docs -UseBasicParsing
+Invoke-RestMethod -Uri http://127.0.0.1:8001/retrieve -Method Post -ContentType "application/json" -Body $search
+Invoke-WebRequest http://127.0.0.1:8001/docs -UseBasicParsing
 $body = @{ question = "What is the humidity range?"; mode = "hybrid" } | ConvertTo-Json
-Invoke-RestMethod -Uri "http://127.0.0.1:8000/ask" -Method Post -ContentType "application/json" -Body $body
+Invoke-RestMethod -Uri "http://127.0.0.1:8001/ask" -Method Post -ContentType "application/json" -Body $body
 ```
 
 The answer example requires available Gemini quota. Retrieval-only requests

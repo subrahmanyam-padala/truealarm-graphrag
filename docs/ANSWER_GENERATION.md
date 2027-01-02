@@ -1,4 +1,4 @@
-﻿# Grounded answer generation
+# Grounded answer generation
 
 ## Pipeline
 
@@ -32,7 +32,7 @@ obvious attacks. It cannot detect every paraphrase or encoding.
 The historical extraction run resolved the display label Gemini Helium to API ID
 `gemini-helium`. The account also exposed `gemini-3.5-flash-lite`, which
 completed a live structured answer and passed local claim and citation
-validation. The project `.env.example` uses that verified model; the client
+validation. The project `.env.v2.example` uses that verified model; the client
 checks the configured model at startup. A JSON schema and strict Pydantic model constrain generation. The
 configured temperature is 0.1, output cap is 1200 tokens, timeout is 60
 seconds and up to two retries use exponential backoff with jitter. Permanent
@@ -148,21 +148,21 @@ $python = ".\.venv\Scripts\python.exe"
 Health and docs:
 
 ```powershell
-Invoke-RestMethod http://127.0.0.1:8000/health
-Invoke-WebRequest http://127.0.0.1:8000/docs -UseBasicParsing
+Invoke-RestMethod http://127.0.0.1:8001/health
+Invoke-WebRequest http://127.0.0.1:8001/docs -UseBasicParsing
 ```
 
 Ask through the API:
 
 ```powershell
 $body = @{ question = "Which supervised relay is supported by 4098-9791?"; mode = "hybrid" } | ConvertTo-Json
-Invoke-RestMethod -Uri "http://127.0.0.1:8000/ask" -Method Post -ContentType "application/json" -Body $body
+Invoke-RestMethod -Uri "http://127.0.0.1:8001/ask" -Method Post -ContentType "application/json" -Body $body
 ```
 
 Retrieve without a Gemini call:
 
 ```powershell
-Invoke-RestMethod -Uri "http://127.0.0.1:8000/retrieve" -Method Post -ContentType "application/json" -Body (@{query="What is the humidity range?";mode="keyword"}|ConvertTo-Json)
+Invoke-RestMethod -Uri "http://127.0.0.1:8001/retrieve" -Method Post -ContentType "application/json" -Body (@{query="What is the humidity range?";mode="keyword"}|ConvertTo-Json)
 .\.venv\Scripts\python.exe scripts\ask_question.py --query "Which supervised relay is supported by 4098-9791?" --mode hybrid
 ```
 

@@ -20,6 +20,12 @@ class Health(BaseModel):
     neo4j: Literal["connected", "unavailable"]
     source_ready: bool
     vector_index_ready: bool
+    vector_backend: str | None = None
+    vector_index_name: str | None = None
+    embedding_model: str | None = None
+    embedding_dimensions: int | None = None
+    embedded_evidence_count: int | None = None
+    retrieval_ready: bool = False
     embedding_ready: bool
     graph_ready: bool
     gemini_configured: bool

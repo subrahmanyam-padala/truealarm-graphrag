@@ -130,7 +130,7 @@ def reports(settings, data):
 
 def benchmark():
     from app.config import ROOT
-    path = ROOT / "evaluation" / "retrieval_results.json"
+    path = ROOT / "evaluation" / "results" / "v2" / "retrieval_results.json"
     try:
         results = _read(path, stamp(path))
         if not isinstance(results["k"], int) or not results["modes"]:

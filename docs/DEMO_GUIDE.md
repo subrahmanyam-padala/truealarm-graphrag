@@ -1,21 +1,21 @@
-﻿# Live technical interview demonstration
+# Live technical interview demonstration
 
 Allow eight minutes. Use the authorized local PDF and a configured Gemini account. Keep the browser on the application and the report. The final smoke check showed that retrieval can succeed even when generation fails, so keep Retrieval Lab available.
 
 Start Docker Desktop. From the project root, start Neo4j and the API in terminal 1.
 
 ```powershell
-docker compose up -d --wait --wait-timeout 180 neo4j
+docker compose --env-file .env.v2 -f docker-compose.v2.yml up -d --wait --wait-timeout 180 neo4j
 .\.venv\Scripts\python.exe -m app.main
 ```
 
 After API startup, run Streamlit in terminal 2.
 
 ```powershell
-.\.venv\Scripts\python.exe -m streamlit run ui\streamlit_app.py --server.address=127.0.0.1 --browser.gatherUsageStats=false
+.\.venv\Scripts\python.exe -m streamlit run ui\streamlit_app.py --server.address=127.0.0.1 --server.port=8502 --browser.gatherUsageStats=false
 ```
 
-Open [the assistant](http://127.0.0.1:8501) and [Swagger](http://127.0.0.1:8000/docs).
+Open [the assistant](http://127.0.0.1:8502) and [Swagger](http://127.0.0.1:8001/docs).
 
 Confirm the backend is online and select Hybrid GraphRAG. Check the model and revision. If the dashboard has no saved benchmark, run `.\.venv\Scripts\python.exe evaluation\evaluate_retrieval.py` before the interview.
 
@@ -65,7 +65,7 @@ In Retrieval Lab enter the direct relay question and click Compare retrieval mod
 
 ## 10. Evaluation · 55 seconds
 
-Open System Overview for build counts and historical retrieval results. Then open the [evaluation report](EVALUATION_REPORT.md). “The historical 30-question benchmark gave keyword 98.77% recall and graph and hybrid 97.53%. In the later 40-question test, keyword recall was 95.48% and hybrid recall was 92.38%. On seven answerable live questions per mode, vector scored three, keyword four, graph and hybrid six each. Six fresh hybrid checks passed separately. The offline suite passed 136 tests with eight integration tests deselected.”
+Open System Overview for build counts and historical retrieval results. Then open the [evaluation report](EVALUATION_REPORT.md). “The historical 30-question benchmark gave keyword 98.77% recall and graph and hybrid 97.53%. In the later 40-question test, keyword recall was 95.48% and hybrid recall was 92.38%. On seven answerable live questions per mode, vector scored three, keyword four, graph and hybrid six each. Six fresh hybrid checks passed separately. The V2 offline suite passed 153 tests with ten integration tests deselected.”
 
 ## 11. Limitations and close · 35 seconds
 

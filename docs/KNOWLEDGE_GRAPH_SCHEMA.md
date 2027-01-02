@@ -29,6 +29,8 @@ Numeric values and matching units are stored as parallel lists in textual
 order. The source expression remains authoritative for ranges, tolerances,
 fractions and compound units. There is no automatic unit conversion.
 
+The V2 migration adds embedding, embedding_model, embedding_revision, embedding_dimensions, embedding_input_version, embedding_input_hash and embedding_hash to existing Evidence nodes. The [native vector index](NEO4J_VECTOR_INDEX.md) covers the embedding property. IDs, source text, qualifications and relationships remain intact.
+
 ## Directed relationships
 
 Every edge has a deterministic `relationship_id` and `document_id`.
@@ -104,7 +106,7 @@ identifier discrepancy retain the ingestion warnings.
 
 ## Neo4j Browser examples
 
-Open [Neo4j Browser](http://127.0.0.1:7474/browser/) and set the SKU parameter
+Open [Neo4j Browser](http://127.0.0.1:7475/browser/) and set the SKU parameter
 with `:param sku => '4098-9734'`. Substitute a base SKU for relay and exclusion
 queries. The CLI offers equivalent views without arbitrary Cypher input.
 

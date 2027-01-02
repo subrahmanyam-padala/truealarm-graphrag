@@ -183,6 +183,11 @@ class VectorIndex:
         if self.vectors is None:
             raise RuntimeError("Index not loaded")
         vector = normalize(self.encoder.encode([query]), 1, self.encoder.dimensions)[0]
+        return self.search_vector(vector, k)
+
+    def search_vector(self, vector, k):
+        if self.vectors is None:
+            raise RuntimeError("Index not loaded")
         scores = np.clip(self.vectors @ vector, -1, 1)
         return {
             self.records[i].evidence_id: float(scores[i])

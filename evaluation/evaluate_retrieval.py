@@ -106,7 +106,7 @@ def summarize(rows):
 
 
 def main():
-    folder = Path(__file__).resolve().parent
+    folder = Path(__file__).resolve().parent / "results" / "v2"
     settings = get_settings()
     started = perf_counter()
     engine = RetrievalEngine.open(settings, RetrievalMode.HYBRID)

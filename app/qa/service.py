@@ -63,6 +63,8 @@ class AnswerService:
             check(mode)
         result = self.engine.retrieve(RetrievalRequest(query=q, mode=mode))
         d.retrieval_time_ms = result.diagnostics.retrieval_time_ms
+        if result.status == "retrieval_failed":
+            raise ServiceError("retrieval_failed")
         if result.status == "insufficient_evidence":
             if (
                 re.search(r"\b(price|pricing|cost)\b", q, re.I)

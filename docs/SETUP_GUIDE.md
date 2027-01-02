@@ -1,4 +1,4 @@
-﻿# Local setup on Windows
+# Local setup on Windows
 
 Use PowerShell from the repository root. The tested interpreter is Python 3.12. The package also accepts 3.11. Install Git, Python with the Windows launcher, and Docker Desktop with Linux containers and Compose. Start Docker Desktop. Allow disk space for PyTorch, the Neo4j image and the model cache. The first setup needs internet access for dependencies and model files.
 
@@ -7,6 +7,7 @@ Use PowerShell from the repository root. The tested interpreter is Python 3.12. 
 ```powershell
 git clone https://github.com/subrahmanyam-padala/truealarm-graphrag.git
 Set-Location truealarm-graphrag
+git switch feature/graphrag-v2
 py -3.12 -m venv .venv
 $python = ".\.venv\Scripts\python.exe"
 New-Item -ItemType Directory -Force .venv\temp | Out-Null
@@ -23,19 +24,19 @@ Use the virtual environment executable directly. In each new shell, set $python 
 Create the local file once. This copies the template and replaces the password placeholder with a random value without printing it. Keep the same password for the lifetime of the Neo4j volume.
 
 ```powershell
-if (!(Test-Path .env)) {
-    & $python -c "from pathlib import Path; import secrets; Path('.env').open('x', encoding='utf-8').write(Path('.env.example').read_text().replace('replace_with_local_password', secrets.token_hex(24)))"
+if (!(Test-Path .env.v2)) {
+    & $python -c "from pathlib import Path; import secrets; Path('.env.v2').open('x', encoding='utf-8').write(Path('.env.v2.example').read_text().replace('replace_with_local_password', secrets.token_hex(24)))"
 }
 ```
 
-Edit .env locally. For live answers, enter an authorized Google Gemini API key in `GEMINI_API_KEY` and keep `GEMINI_MODEL=gemini-3.5-flash-lite`. The key is optional for ingestion, rules, indexing, retrieval and offline tests. Both optional extraction and live answers send selected source excerpts to Gemini. Obtain permission for that use. Process environment variables override .env. Restart services after changes.
+Edit .env.v2 locally. For live answers, enter an authorized Google Gemini API key in `GEMINI_API_KEY` and keep `GEMINI_MODEL=gemini-3.5-flash-lite`. The key is optional for ingestion, rules, indexing, retrieval and offline tests. Both optional extraction and live answers send selected source excerpts to Gemini. Obtain permission for that use. Process environment variables override .env.v2. Restart services after changes.
 
 | Settings | Required use and defaults |
 | --- | --- |
-| NEO4J_PASSWORD, NEO4J_USERNAME, NEO4J_URI, NEO4J_DATABASE | Password required for Compose and graph access. Keep neo4j, bolt://localhost:7687 and neo4j for the other values. |
-| APP_HOST, APP_PORT, BACKEND_BASE_URL, UI_REQUEST_TIMEOUT_SECONDS | Optional. API at 127.0.0.1:8000, UI calls that URL with a 120 second timeout. Update the URL with the port. Streamlit defaults to 8501. |
+| V2_NEO4J_PASSWORD, NEO4J_USERNAME, NEO4J_URI, NEO4J_DATABASE | Password required for Compose and graph access. Keep neo4j, bolt://127.0.0.1:7688 and neo4j for the other values. |
+| APP_HOST, APP_PORT, BACKEND_BASE_URL, UI_REQUEST_TIMEOUT_SECONDS | Keep the API at 127.0.0.1:8001. The UI calls that URL with a 120 second timeout. Use Streamlit port 8502. |
 | APP_NAME, APP_ENV, LOG_LEVEL | Optional service metadata and logging. Defaults are TrueAlarm GraphRAG, development and INFO. |
-| PDF_PATH, DATA_DIR | Required local source for the full workflow. Defaults are data/raw/1-S4098-0019.pdf and data. Paths resolve independently from the repository root. |
+| PDF_PATH, DATA_DIR | Required local source for the full workflow. Defaults are data/raw/1-S4098-0019.pdf and data/v2. Paths resolve independently from the repository root. |
 | EMBEDDING_MODEL, EMBEDDING_REVISION, EMBEDDING_DEVICE, EMBEDDING_BATCH_SIZE | Optional. Keep the pinned all-MiniLM-L6-v2 revision in the template, CPU and 16 for reproducibility. |
 | RETRIEVAL_MODE, VECTOR_TOP_K, KEYWORD_TOP_K, GRAPH_MAX_HOPS, GRAPH_MAX_PATHS, FINAL_TOP_K, RRF_K, MAX_CONTEXT_TOKENS | Optional. Hybrid, 10, 10, 2, 30, 8, 60 and 4000 respectively. |
 | QA_MAX_QUESTION_LENGTH, QA_MAX_CONTEXT_TOKENS, QA_MAX_OUTPUT_TOKENS, QA_TEMPERATURE | Optional. 1000 characters, 4000 context tokens, 1200 output tokens and 0.1. |
@@ -52,9 +53,11 @@ The expected digest is `0899960d60a7b1b7f82ca0f6ca1937d3f8a539ba22455deb653b3c5c
 
 ## 3. Build once on a fresh checkout
 
+The V2 profile uses VECTOR_BACKEND=neo4j and MODEL_CACHE_DIR=data/models. Keep the V2 ports and data path in the template. For existing V1 artifacts use the [migration sequence](NEO4J_VECTOR_INDEX.md) instead of the fresh build below.
+
 ```powershell
-docker compose config --quiet
-docker compose up -d --wait --wait-timeout 180 neo4j
+docker compose --env-file .env.v2 -f docker-compose.v2.yml config --quiet
+docker compose --env-file .env.v2 -f docker-compose.v2.yml up -d --wait --wait-timeout 180 neo4j
 & $python scripts\verify_setup.py --neo4j
 & $python scripts\ingest_pdf.py
 & $python scripts\build_graph.py --dry-run
@@ -93,11 +96,11 @@ In terminal 1, from the project root, run the API and wait for startup.
 In terminal 2, check readiness and start Streamlit.
 
 ```powershell
-Invoke-RestMethod http://127.0.0.1:8000/health
-.\.venv\Scripts\python.exe -m streamlit run ui\streamlit_app.py --server.address=127.0.0.1 --browser.gatherUsageStats=false
+Invoke-RestMethod http://127.0.0.1:8001/health
+.\.venv\Scripts\python.exe -m streamlit run ui\streamlit_app.py --server.address=127.0.0.1 --server.port=8502 --browser.gatherUsageStats=false
 ```
 
-Open [Streamlit](http://127.0.0.1:8501) and [Swagger](http://127.0.0.1:8000/docs). Check the individual readiness flags, including qa_ready for live questions. The [demo guide](DEMO_GUIDE.md) uses the existing graph and index.
+Open [Streamlit](http://127.0.0.1:8502) and [Swagger](http://127.0.0.1:8001/docs). Check the individual readiness flags, including qa_ready for live questions. The [demo guide](DEMO_GUIDE.md) uses the existing graph and index.
 
 ## 5. Verify and evaluate
 
@@ -111,7 +114,7 @@ $env:PYTHONUTF8 = '1'
 .\.venv\Scripts\python.exe -m pytest -q --tb=short -m "not integration" --basetemp (Join-Path $qaTemp.FullName 'suite')
 ```
 
-The eight integration tests are opt-in and can require external services. For the benchmark, keep the API running. Use a new run name for a new experiment. The historical retrieval script creates the local dashboard records. It replaces evaluation/retrieval_results.json and evaluation/retrieval_questions.json. Preserve a private copy first if you need the original measurements. The Milestone 7 runner validates the reviewed set and measures all four modes.
+The ten integration tests are opt-in and can require external services. For the benchmark, keep the API running. Use a new run name for a new experiment. The historical retrieval script creates the local dashboard records. It writes to evaluation/results/v2. The original V1 records stay in their original locations. The Milestone 7 runner validates the reviewed set and measures all four modes.
 
 ```powershell
 $python = ".\.venv\Scripts\python.exe"
@@ -142,6 +145,8 @@ To repeat the targeted regression sample with a separate checkpoint, run these c
 
 The [evaluation report](EVALUATION_REPORT.md) preserves the original measurements. New runs use the current implementation, so results can differ from the earlier baseline.
 
+For the V2 integration suite and paired comparison, follow the [migration guide](NEO4J_VECTOR_INDEX.md). The comparison requires the V1 NumPy generation.
+
 ## 6. Stop
 
-Press Ctrl+C in the Streamlit and API terminals. From the root, run `docker compose down` to stop Neo4j while keeping the named volume.
+Press Ctrl+C in the Streamlit and API terminals. From the root, run `docker compose --env-file .env.v2 -f docker-compose.v2.yml stop neo4j` to stop Neo4j while keeping the named volume.

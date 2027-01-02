@@ -190,7 +190,7 @@ def overview(settings, source, health, error):
     stats = {"PDF pages": source.metadata.page_count if source else None,
              "Logical tables": source.manifest.statistics.tables if source else None,
              "Evidence chunks": len(source.chunks) if source else None,
-             "Embedding dimensions": index.encoder.get("dimensions") if index else None,
+             "Embedding dimensions": health.embedding_dimensions if health and health.embedding_dimensions else (index.encoder.get("dimensions") if index else None),
              "Domain entities": graph.entities if graph else None,
              "Verified facts": graph.validated_facts if graph else None,
              "Graph nodes": sum(graph.nodes_by_label.values()) if graph else None,
@@ -199,6 +199,8 @@ def overview(settings, source, health, error):
         if i % 4 == 0:
             cols = st.columns(4)
         cols[i % 4].metric(name, f"{value:,}" if isinstance(value, int) else "—", border=True)
-    if index:
+    if health and health.vector_backend == "neo4j":
+        st.caption(f"{health.embedding_model} ? {health.embedded_evidence_count or 0} indexed vectors ? Neo4j")
+    elif index:
         st.caption(f"{index.encoder.get('model', 'Unavailable')} · {index.count} indexed vectors")
     evaluation()

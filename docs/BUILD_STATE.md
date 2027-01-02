@@ -1,5 +1,28 @@
 # Build state
 
+## Milestone 9 final QA acceptance · 2 January 2027
+
+**Accepted on feature/graphrag-v2.** The earlier migration entry describes the initial retrieval-only profile. For final acceptance, the existing Gemini credential was configured in the ignored .env.v2 and the V2 API restarted on port 8001. Health confirmed gemini-3.5-flash-lite, Neo4j, 64 indexed evidence records, retrieval_ready=true and qa_ready=true.
+
+- Four hybrid questions returned HTTP 200 with validated answers. Each used one generation attempt. There were zero provider, rate-limit or claim-validation failures. The unsupported price question returned HTTP 200 with insufficient_evidence, zero claims, zero citations and zero generation attempts.
+- Checked 10 claims and 16 citation entries across 12 distinct evidence IDs. The original six-page revision 31 PDF matched the stored SHA-256. Compared the claims with pages 2, 4 and 5, and verified citation IDs, file, document, page, table, row and text against the retrieved evidence and stored records. The live graph matched all 206 planned facts. The [native index guide](NEO4J_VECTOR_INDEX.md) lists the individual results.
+- The historical QA-028 configuration path miss and keyword-mode relay comparison validation failure remain open. The live checks used hybrid retrieval.
+- Git ignored .env.v2, the PDF, private evaluation records, generated data and model files. The visible-file scan found no configured credential values or private artifact paths. Main remained at 1fb6c4f. No staging, commit, push or merge occurred.
+
+## Milestone 9 ? 2 January 2027
+
+**Native vector migration verified on feature/graphrag-v2.** Started from a clean tree at 0f0ef0d. Main stayed at 1fb6c4f. Pre-migration tests returned 136 passed and eight deselected in 27.78 s. V1 used a local NumPy matrix, local BM25 and a checked Neo4j graph snapshot. V2 uses native vector search with the same encoder, evidence and ranking policy.
+
+- Checked free space before provisioning (C: 8.82 GB, D: 171.80 GB). Created truealarm-v2 with truealarm-v2_v2_data and loopback ports 7475 and 7688. Compose reported healthy. V1 storage and files remain separate. The V2 API and UI use 8001 and 8502.
+- Copied validated ingestion records to data/v2. The rules-only build matched every fact and reference but differed on four historical corroboration methods. Restored the validated V1 projection to V2 without external calls. Both saved plans are byte-identical. Verified 101 entities, 206 facts, 372 nodes and 1,422 relationships.
+- The first migration reused 64/64 vectors with zero regenerated, skipped, invalid or failed. Write and verification took 741.377 ms. Index initialization took 813.654 ms. The index is ONLINE at 100%, cosine, 384 dimensions. Repeated migration skipped all 64. The comparison verified exact float32 equality by evidence ID.
+- The initial top-one probe missed one self-match. Using the configured ten candidates and limiting output to one passed all 64 probes. Five selected integration tests passed with 34 deselected in 38.01 s. The offline suite returned 153 passed and ten deselected in 17.16 s.
+- FastAPI health, Swagger, graph and all four retrieval modes returned HTTP 200. The price question returned insufficient evidence. Streamlit health returned 200. AppTest verified System Overview and four retrieval rows in separate sessions after a combined navigation probe failed in the test harness. Live Gemini generation was skipped. V2 has no Gemini key and reports retrieval_ready true and qa_ready false.
+- The paired 320-call benchmark recorded zero failures. Both backends had vector recall 51.90%, hybrid recall 92.38% and four of five complete graph paths. Native vector median increased from 37.81 to 65.08 ms and hybrid from 41.48 to 64.83 ms. QA-028 remains a shared configuration path miss. The historical keyword comparison validation limitation remains open.
+- Checked Git-visible paths and configured secrets. V2 credentials, PDF, private records and evaluation outputs remain ignored. No staging, commit or push.
+
+See the [migration and rollback guide](NEO4J_VECTOR_INDEX.md) and [paired results](EVALUATION_REPORT.md). The following sections describe the historical V1 build.
+
 ## Milestone 8 · 24 December 2026
 
 **Documentation and local verification complete. Submission pending.** The [README](../README.md) is the entry point. Added the [project report](PROJECT_REPORT.md), [setup guide](SETUP_GUIDE.md), [live demo](DEMO_GUIDE.md), [interview guide](INTERVIEW_GUIDE.md) and [submission checklist](SUBMISSION_CHECKLIST.md). Updated the [architecture](ARCHITECTURE.md), [API reference](API_REFERENCE.md), [answer guide](ANSWER_GENERATION.md) and [evaluation report](EVALUATION_REPORT.md). Checked local links, JSON examples and template coverage against Settings. The existing template uses placeholders and the configured generation model.

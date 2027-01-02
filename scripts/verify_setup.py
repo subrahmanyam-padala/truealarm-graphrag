@@ -70,15 +70,15 @@ def main() -> int:
     print("Direct dependencies OK")
 
     sys.path.insert(0, str(ROOT))
-    from app.config import Settings
+    from app.config import get_settings
     from app.graph.connection import Neo4jConnection
     from app.qa.generator import Generator
     from app.qa.models import ServiceError
 
     try:
-        settings = Settings()
+        settings = get_settings()
     except ValueError:
-        print("Invalid configuration. Check environment variables and .env.")
+        print("Invalid configuration. Check environment variables and .env.v2.")
         return 1
     print("Settings OK")
     if not settings.pdf_path.is_file():

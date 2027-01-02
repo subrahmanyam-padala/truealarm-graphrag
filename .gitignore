@@ -2,6 +2,8 @@
 .env
 .env.*
 !.env.example
+!.env.v2.example
+/data/v2/
 *.env
 *.pem
 *.key

@@ -7,7 +7,7 @@ The [API reference](API_REFERENCE.md) describes the HTTP contracts.
 ## Start the services
 
 Use separate PowerShell terminals at the repository root. Start the existing
-Neo4j service with `docker compose up -d` if needed. Install the pinned
+Neo4j service with `docker compose --env-file .env.v2 -f docker-compose.v2.yml up -d --wait --wait-timeout 180 neo4j` if needed. Install the pinned
 dependencies with `python -m pip install -r requirements.txt` in the project
 virtual environment.
 
@@ -20,10 +20,10 @@ Terminal 1
 Terminal 2
 
 ~~~powershell
-.\.venv\Scripts\python.exe -m streamlit run ui\streamlit_app.py --server.address=127.0.0.1
+.\.venv\Scripts\python.exe -m streamlit run ui\streamlit_app.py --server.address=127.0.0.1 --server.port=8502
 ~~~
 
-Open [the assistant](http://127.0.0.1:8501). On small screens, expand the
+Open [the assistant](http://127.0.0.1:8502). On small screens, expand the
 sidebar using the control in the top left. Streamlit supports light and dark
 themes via the browser preference and its settings menu. The local theme
 settings live in `.streamlit/config.toml`.
@@ -56,7 +56,7 @@ configuration. A separate model key is unnecessary.
 - **System Overview** combines `GET /health` with local build records.
   Refresh status to update the health snapshot. Build counts come from
   the ingestion manifest, graph build report and index manifest. The
-  benchmark reads `evaluation/retrieval_results.json`. The development
+  benchmark reads `evaluation/results/v2/retrieval_results.json`. The development
   subset uses the saved cases tagged `dev`. Missing metrics show a dash.
   To create a missing benchmark, run
   `.\.venv\Scripts\python.exe evaluation\evaluate_retrieval.py` manually.

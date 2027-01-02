@@ -10,7 +10,7 @@ HTTP or chat interface.
 Use the project root, the existing Python 3.12 environment and revision 31
 ingestion. Follow the [README](../README.md) for a fresh checkout. The graph
 must already have a completed build report and its matching Neo4j database.
-The vector and keyword modes work without Neo4j. Graph and keyword modes work
+The V2 vector mode needs Neo4j. Keyword retrieval runs locally. Graph and keyword modes work
 without loading the embedding model. The first model load requires a public
 Hugging Face download unless the exact local snapshot is present.
 
@@ -27,14 +27,13 @@ $python = ".\.venv\Scripts\python.exe"
 & $python scripts\retrieve.py --query "How frequently do sensors transmit data?" --mode vector
 & $python evaluation\evaluate_retrieval.py
 & $python -m pytest -q -m "not integration"
-$env:RUN_EMBEDDING_TESTS = "1"
+$env:RUN_V2_TESTS = "1"
 $env:RUN_RETRIEVAL_TESTS = "1"
-try { & $python -m pytest -q -m integration tests\test_vector_index.py tests\test_retrieval_pipeline.py }
-finally { Remove-Item Env:RUN_EMBEDDING_TESTS, Env:RUN_RETRIEVAL_TESTS }
+try { & $python -m pytest -q -m integration tests\test_neo4j_vector.py tests\test_retrieval_pipeline.py }
+finally { Remove-Item Env:RUN_V2_TESTS, Env:RUN_RETRIEVAL_TESTS }
 ```
 
-The existing PDF, Neo4j, graph and Gemini integration flags are listed in
-the README. The Gemini test sends a synthetic example. Retrieval never
+See the migration guide for V2 integration tests. The legacy embedding test requires an explicit NumPy build. The Gemini test sends a synthetic example. Retrieval never
 requires it. The index and retrieval commands accept `--document`. The
 evaluation runner expects the sole revision-31 document. Reuse the Python
 engine for repeated queries to avoid paying startup cost per CLI invocation.
@@ -51,7 +50,7 @@ print(result.status, result.context)
 
 ## Validated settings
 
-Environment variables override the root .env. The example file gives all defaults.
+Environment variables override .env.v2. VECTOR_BACKEND defaults to neo4j. Set it explicitly to numpy for local comparison. The example file gives all defaults.
 
 | Variable | Default | Accepted values |
 | --- | --- | --- |
@@ -80,9 +79,12 @@ Environment variables override the root .env. The example file gives all default
 3. The measured output is 384 dimensions. Split inputs over the measured
    256-token limit recursively near whitespace, encode normalized windows
    in batches and renormalize their mean. This retains long-section content
-   with one vector per evidence ID. Search computes a dot product against all
-   rows and uses stable descending cosine order.
-4. Each `data/indexes/<document_id>/index_manifest.json` is an atomic
+   with one vector per evidence ID. V2 uses the [native vector index](NEO4J_VECTOR_INDEX.md) for approximate cosine search.
+
+### Legacy NumPy comparison and rollback
+
+The remaining lifecycle steps describe the explicit NumPy backend. It computes dot products against all rows and sorts by descending cosine.
+4. Each `data/v2/indexes/<document_id>/index_manifest.json` is an atomic
    pointer to a generation subdirectory. It records format 1, completion,
    six source hashes, count, generation, output checksums and encoder
    identity including revision, device, dimensions, window, input policy and
@@ -219,8 +221,8 @@ retrieves 18 to 32 VDC, nominal 24 VDC, for the externally powered
 `evaluation/questions.py` contains 30 manually reviewed questions and
 revision-specific anchors. The runner resolves each short ID uniquely,
 checks each fact against reviewed references and writes full IDs and page
-numbers to the ignored `evaluation/retrieval_questions.json`. The ignored
-`evaluation/retrieval_results.json` contains per-mode rankings, statuses,
+numbers to the ignored `evaluation/results/v2/retrieval_questions.json`. The ignored
+`evaluation/results/v2/retrieval_results.json` contains per-mode rankings, statuses,
 timings and aggregate scores. The same questions and cutoffs apply in all
 modes. No generated answer or external judge is involved.
 

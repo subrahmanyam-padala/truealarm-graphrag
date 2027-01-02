@@ -101,6 +101,7 @@ class RetrievedEvidence(BaseModel):
 
 
 class RetrievalDiagnostics(BaseModel):
+    vector_backend: str | None = None
     retrieval_time_ms: float = 0
     vector_candidates: int = 0
     keyword_candidates: int = 0

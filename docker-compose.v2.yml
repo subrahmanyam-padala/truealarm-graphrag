@@ -1,0 +1,27 @@
+name: truealarm-v2
+services:
+  neo4j:
+    image: neo4j:5.26.35-community
+    ports:
+      - "127.0.0.1:7475:7474"
+      - "127.0.0.1:7688:7687"
+    environment:
+      NEO4J_dbms_usage__report_enabled: "false"
+      NEO4J_AUTH: "${NEO4J_USERNAME:-neo4j}/${V2_NEO4J_PASSWORD:?Set V2_NEO4J_PASSWORD in .env.v2}"
+    volumes:
+      - v2_data:/data
+    healthcheck:
+      test:
+        - CMD-SHELL
+        - >-
+          NEO4J_PASSWORD="$${NEO4J_AUTH#*/}"
+          cypher-shell -a bolt://localhost:7687 -u "$${NEO4J_AUTH%%/*}"
+          'RETURN 1;' >/dev/null 2>&1
+      interval: 20s
+      timeout: 10s
+      retries: 5
+      start_period: 40s
+    stop_grace_period: 1m
+
+volumes:
+  v2_data:

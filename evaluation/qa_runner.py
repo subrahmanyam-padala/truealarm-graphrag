@@ -26,7 +26,7 @@ from app.schemas import Health
 
 ROOT = Path(__file__).resolve().parent
 GOLD = ROOT / "qa_questions.json"
-OUT = ROOT / "results"
+OUT = ROOT / "results" / "v2"
 MODES = [m.value for m in RetrievalMode]
 MODEL = "gemini-3.5-flash-lite"
 
@@ -219,7 +219,7 @@ def main():
              and (not args.split or c["split"] == args.split)][:args.limit]
     if not cases:
         parser.error("No matching questions")
-    config = dict(kind=args.kind, sha256=data["sha256"], gold=gold_hash, k=settings.final_top_k,
+    config = dict(backend=settings.vector_backend, kind=args.kind, sha256=data["sha256"], gold=gold_hash, k=settings.final_top_k,
                   context=settings.max_context_tokens, qa_context=settings.qa_max_context_tokens,
                   model=settings.gemini_model, encoder=settings.embedding_revision,
                   temperature=settings.qa_temperature, output_cap=settings.qa_max_output_tokens,

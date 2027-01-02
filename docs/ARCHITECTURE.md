@@ -1,4 +1,4 @@
-﻿# TrueAlarm GraphRAG architecture
+# TrueAlarm GraphRAG architecture
 
 ## Architecture at a glance
 
@@ -14,7 +14,7 @@ flowchart LR
     H --> V
     V --> N["Neo4j knowledge graph"]
     E --> S["Sentence Transformers"]
-    S --> X["NumPy vector index"]
+    S --> X["Neo4j Evidence vector index"]
     E --> B["BM25"]
     N --> G["Graph traversal"]
     UI["Streamlit"] --> A["FastAPI"]
@@ -86,11 +86,11 @@ The dotted lines identify sources. The arrows describe observed directed facts. 
 ## Current runtime
 
 ```text
-Browser -> Streamlit (8501) -> FastAPI (8000) -> Neo4j Community (Bolt 7687)
-Browser --------------------------------------> Neo4j Browser (7474)
+Browser -> Streamlit (8502) -> FastAPI (8001) -> Neo4j Community (Bolt 7688)
+Browser --------------------------------------> Neo4j Browser (7475)
 ```
 
-The Python processes run on the host. Compose supplies Neo4j with a persistent
+V2 runs in the truealarm-v2 Compose project with a separate named volume. The Python processes run on the host. Compose supplies Neo4j with a persistent
 named volume. The database ports are available only on loopback.
 
 | Module | Responsibility |
@@ -210,7 +210,7 @@ Completed ingestion -> integrity checks -> deterministic entities and facts
 ## Retrieval runtime
 
 ```text
-validated chunks -> local MiniLM -> normalized NumPy matrix and atomic manifest
+validated chunks -> local MiniLM -> Evidence embeddings and native Neo4j cosine index
                  -> BM25 term counts
 completed Neo4j graph -> managed read transaction -> checked directed adjacency
 query -> deterministic analysis -> independent channels -> weighted RRF
@@ -220,7 +220,7 @@ query -> deterministic analysis -> independent channels -> weighted RRF
 The CLI opens only the resources needed by its selected mode. The Python
 engine can be reused across requests. `app/graph/reader.py` reads a single
 document and revalidates its source links and rule coverage before traversal.
-A running engine uses that snapshot until reopened. The index and retrieval
+A running engine uses that snapshot until reopened. The native vector query uses a short-lived session per search. The index and retrieval
 paths never write graph data. `app/retrieval/` keeps query intent, matching,
 search, graph exploration, ranking and context construction separate.
 The evaluation runner uses a single warmed hybrid engine with the individual

@@ -25,6 +25,7 @@ from .models import (
 from .query_analyzer import analyze
 from .ranker import rank
 from .vector_index import VectorIndex
+from .neo4j_vector import Neo4jVectorIndex
 
 
 class RetrievalEngine:
@@ -53,23 +54,27 @@ class RetrievalEngine:
             raise ValueError("Source changed")
         index = graph = None
         if mode in (M.VECTOR, M.HYBRID):
-            index = VectorIndex(
-                settings.data_dir / "indexes",
-                IngestionManifest.model_validate_json(marker),
-                source.chunks,
-                Encoder(settings),
-            )
-            index.load()
+            if settings.vector_backend == "neo4j":
+                index = Neo4jVectorIndex(settings, source, Encoder(settings))
+                index.inspect()
+            else:
+                index = VectorIndex(
+                    settings.data_dir / "indexes",
+                    IngestionManifest.model_validate_json(marker),
+                    source.chunks,
+                    Encoder(settings),
+                )
+                index.load()
         if mode in (M.GRAPH, M.HYBRID):
             graph = GraphRetriever(load_graph(settings, source))
         return cls(settings, source, index, graph)
 
-    def retrieve(self, request: RetrievalRequest) -> RetrievalResult:
+    def retrieve(self, request: RetrievalRequest, *, query_vector=None) -> RetrievalResult:
         start = perf_counter()
         s = self.settings
         mode = M(request.mode or s.retrieval_mode)
         q = analyze(request.query)
-        diagnostics = RetrievalDiagnostics()
+        diagnostics = RetrievalDiagnostics(vector_backend=s.vector_backend)
         result = RetrievalResult(
             query=request.query,
             mode=mode,
@@ -85,7 +90,10 @@ class RetrievalEngine:
             if mode in (M.VECTOR, M.HYBRID):
                 if self.index is None:
                     raise RuntimeError("Missing index")
-                vector = self.index.search(q.normalized, s.vector_top_k)
+                if query_vector is None:
+                    vector = self.index.search(q.normalized, s.vector_top_k)
+                else:
+                    vector = self.index.search_vector(query_vector, s.vector_top_k)
                 diagnostics.vector_candidates = len(vector)
             if mode in (M.KEYWORD, M.HYBRID):
                 keyword = self.keyword.search(q.normalized, s.keyword_top_k)

@@ -12,6 +12,7 @@ from app.graph.reader import read_snapshot
 from app.ingestion.models import IngestionManifest
 from app.retrieval.embeddings import Encoder
 from app.retrieval.vector_index import VectorIndex
+from app.retrieval.neo4j_vector import Neo4jVectorIndex, NAME
 from app.retrieval.graph_retriever import GraphRetriever
 from app.retrieval.pipeline import RetrievalEngine
 from app.retrieval.models import RetrievalMode as M
@@ -97,22 +98,10 @@ class Runtime:
             return
         try:
             self.encoder = Encoder(s)
-            index = VectorIndex(
-                s.data_dir / "indexes", manifest, source.chunks, self.encoder
-            )
-            info = index.load()
-            self.index_stamp = fingerprint(
-                [index.marker]
-                + [
-                    index.folder / info.generation / name
-                    for name in (
-                        "embeddings.npy",
-                        "evidence_metadata.json",
-                        "index_report.json",
-                    )
-                ]
-            )
-            self.engine.index = index
+            if s.vector_backend == "neo4j":
+                self.engine.index = Neo4jVectorIndex(s, source, self.encoder, self.connection)
+            else:
+                self._load_legacy(s, source, manifest)
         except Exception:
             self.index_stamp = {}
         try:
@@ -134,6 +123,32 @@ class Runtime:
                 self.service.generator_error = exc.code
             except Exception:
                 self.service.generator_error = "gemini_unavailable"
+
+    def _load_legacy(self, s, source, manifest):
+        index = VectorIndex(s.data_dir / "indexes", manifest, source.chunks, self.encoder)
+        info = index.load()
+        self.index_stamp = fingerprint(
+            [index.marker]
+            + [
+                index.folder / info.generation / name
+                for name in (
+                    "embeddings.npy",
+                    "evidence_metadata.json",
+                    "index_report.json",
+                )
+            ]
+        )
+        self.engine.index = index
+
+    def vector_count(self):
+        if not self.engine or not self.engine.index:
+            return None
+        if self.settings.vector_backend == "numpy":
+            return len(self.engine.index.records) if unchanged(self.index_stamp) else None
+        try:
+            return len(self.engine.index.inspect())
+        except (ValueError, RuntimeError, KeyError, TypeError):
+            return None
 
     def close(self):
         if self.service.generator:
@@ -178,27 +193,32 @@ class Runtime:
         if mode in (M.VECTOR, M.HYBRID):
             if self.encoder is None:
                 raise ServiceError("embedding_unavailable")
-            if not unchanged(self.index_stamp):
+            if not self.vector_count():
                 raise ServiceError("index_unavailable_or_stale")
         if mode in (M.GRAPH, M.HYBRID) and not self.graph_ready():
             raise ServiceError("graph_unavailable_or_stale")
 
     def readiness(self, connected):
         source = unchanged(self.source_stamp)
-        index = source and unchanged(self.index_stamp)
+        count = self.vector_count() if source and (connected or self.settings.vector_backend == "numpy") else None
+        index = bool(count)
         graph = connected and source and self.graph_ready()
         client = self.service.generator
         mode = self.settings.retrieval_mode
-        ready = bool(
+        retrieval_ready = bool(
             source
-            and client
-            and not client.last_failure
             and (mode not in (M.HYBRID, M.GRAPH) or graph)
             and (mode not in (M.HYBRID, M.VECTOR) or index)
         )
         return dict(
             source_ready=source,
             vector_index_ready=index,
+            vector_backend=self.settings.vector_backend,
+            vector_index_name=NAME if self.settings.vector_backend == "neo4j" else None,
+            embedding_model=self.settings.embedding_model,
+            embedding_dimensions=self.encoder.dimensions if self.encoder else None,
+            embedded_evidence_count=count,
+            retrieval_ready=retrieval_ready,
             embedding_ready=self.encoder is not None,
             graph_ready=graph,
             gemini_configured=self.configured,
@@ -208,5 +228,5 @@ class Runtime:
             gemini_last_error=(
                 client.last_failure if client else self.service.generator_error
             ),
-            qa_ready=ready,
+            qa_ready=bool(retrieval_ready and client and not client.last_failure),
         )

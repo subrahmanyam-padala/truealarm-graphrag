@@ -14,6 +14,6 @@ def isolated_settings(
     if request.node.get_closest_marker("integration"):
         return
     for name in list(os.environ):
-        if name.lower() in Settings.model_fields:
+        if name.lower() in Settings.model_fields or name.upper() == "V2_NEO4J_PASSWORD":
             monkeypatch.delenv(name)
     monkeypatch.setitem(Settings.model_config, "env_file", None)

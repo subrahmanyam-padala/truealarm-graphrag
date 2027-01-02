@@ -87,7 +87,7 @@ class Encoder:
             settings.embedding_model,
             settings.embedding_revision,
             settings.embedding_device,
-            settings.data_dir / "models",
+            settings.model_cache_dir,
         )
         self.batch = settings.embedding_batch_size
         self.dimensions = self.model.get_embedding_dimension()
