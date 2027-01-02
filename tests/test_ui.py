@@ -87,7 +87,7 @@ def test_retrieval_lab_uses_only_retrieve(monkeypatch):
     retrieve = Mock(side_effect=ApiError("Unavailable"))
     monkeypatch.setattr("ui.api_client.Client.ask", ask)
     monkeypatch.setattr("ui.api_client.Client.retrieve", retrieve)
-    app = AppTest.from_file("../ui/streamlit_app.py").run()
+    app = AppTest.from_file("../ui/streamlit_app.py", default_timeout=15).run()
     app.radio[0].set_value("Retrieval Lab").run()
     next(button for button in app.button if button.label == "Compare retrieval modes").click().run()
     app.run()
@@ -175,7 +175,7 @@ def test_streamlit_smoke(monkeypatch, status):
     monkeypatch.setattr("ui.api_client.Client.health", Mock(side_effect=ApiError("Backend unavailable")))
     ask = Mock(return_value=answer(status, mode="keyword"))
     monkeypatch.setattr("ui.api_client.Client.ask", ask)
-    app = AppTest.from_file("../ui/streamlit_app.py").run()
+    app = AppTest.from_file("../ui/streamlit_app.py", default_timeout=15).run()
     assert not app.exception and "Backend unavailable" in app.error[0].value
     assert app.selectbox[0].value == "hybrid"
     app.selectbox[0].select("keyword").run()

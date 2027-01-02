@@ -140,6 +140,8 @@ scope, qualifiers, specification values, predicate and evidence links
 travel together. A joined path records observations only. General, UL,
 storage, supervised, unsupervised and product scopes remain distinct.
 
+A question asking for a property through a configuration must end at the requested specification. Both traversal and downstream filtering enforce the two-hop pattern and member scope. For power comparisons, the scope must cover the requested pairs. Duplicate routes from opposite members to the same rating collapse to one observation. Keyword mode adds coil-voltage terms to the comparison query and still uses BM25 alone. See the [M11 evaluation](EVALUATION_REPORT.md).
+
 ## Ranking and context
 
 Within the graph channel, named endpoints add 5 points, requested predicates

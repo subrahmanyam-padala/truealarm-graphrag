@@ -1,5 +1,9 @@
 # Grounded answer generation
 
+## Power comparisons
+
+The backend groups verified supply facts and applicable ratings by configuration. A comparison requires a supported option for each pair, with complete coverage of explicitly named products. Keyword mode builds options from retrieved supervised supply clauses and matching table titles and ratings. It produces no graph paths. Missing pairs cause abstention. The validator checks each required option and its evidence before returning a claim. React displays the validated response verbatim.
+
 ## Pipeline
 
 ```text

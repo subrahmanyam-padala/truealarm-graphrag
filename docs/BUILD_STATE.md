@@ -1,5 +1,15 @@
 # Build state
 
+## Milestone 11
+
+The local prototype passed final verification on feature/graphrag-v2. The starting commit was 6c3d124. Main stayed at 1fb6c4f. The [final report](V2_FINAL_REPORT.md) includes the completion checklist, security findings and reproducible commands. The [evaluation report](EVALUATION_REPORT.md) records the before and after measurements.
+
+- Graph and hybrid recovered QA-028, covering 5/5 required paths. Keyword and hybrid each passed the live supervised comparison. A local validated draft for the explicit four-SKU query returned exactly two claims in keyword, graph and hybrid.
+- The graph retained 101 entities, 206 facts, 372 nodes and 1,422 relationships. The native index had 64 vectors of dimension 384. All matched the read-only NumPy reference.
+- The 40-question hybrid recall rose from 92.38% to 95.24%. The separate 12-question extension gave graph and hybrid 100% recall on 11 evidence questions. Ten live requests yielded 12 supported claims and 20 verified citation entries, with two abstentions and no provider failures.
+- Offline tests passed 161/161 in both Python installs. Eight integration tests passed. Two optional Gemini tests were skipped. npm ci, lint, strict types, nine component tests, nine mocked browser checks, live workspace, saved QA replay and production build passed. Streamlit passed the live fallback check.
+- Git excludes credentials, source data and generated artifacts. The Python audit has outstanding findings. The local prototype covers one revision and has no production authorization layer.
+
 ## Milestone 10 · React and TypeScript workspace
 
 **Verified on feature/graphrag-v2.** The clean starting commit was ad8767e. Main remained at 1fb6c4f. The [React guide](REACT_FRONTEND.md) covers the primary interface on port 5173. Streamlit remains available on 8502. V2 FastAPI on 8001 reported retrieval and QA ready, Neo4j vector search, 64 embeddings and all-MiniLM-L6-v2.
@@ -11,7 +21,7 @@
 - The power answer included the required 24 VDC and communications supply distinctions, but repeated statements and included an extra unsupervised relay configuration. The UI rendered the backend response verbatim. QA-028 and the historical keyword comparison validation issue remain open.
 - Local screenshots and QA results are under frontend/screenshots. Git excludes these files, credentials, the PDF, generated data, dependencies and build outputs. The visible-file scan found no configured secret values. Changes remain unstaged and uncommitted.
 
-Milestone 11 is planned for regression testing, evaluation and documentation.
+The M11 results above supersede these historical findings.
 
 ## Milestone 9 final QA acceptance · 2 January 2027
 

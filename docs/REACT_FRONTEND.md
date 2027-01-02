@@ -66,15 +66,20 @@ npm run build
 npm run e2e
 $env:RUN_LIVE_V2 = '1'
 npm run e2e -- live.spec.ts
+# Replay the nine saved M11 hybrid responses without new Gemini calls
+$env:RUN_V2_REPLAY = '1'
+npm run e2e -- qa.spec.ts
+Remove-Item Env:RUN_V2_REPLAY
+# Optional paid check in a separate session
 $env:RUN_LIVE_QA = '1'
 npm run e2e -- qa.spec.ts
 ~~~
 
-The browser suite checks all five views at 360, 390, 768, 1024, 1440 and 1920 pixels. Screenshots and saved responses are private. Production assets are generated in frontend/dist. Use npm run preview for a local production preview after stopping the dev server.
+The replay requires evaluation/results/v2/m11-after/live.json. The live workspace test checks console errors, graph selection and the PDF viewer. The browser suite checks all five views at 360, 390, 768, 1024, 1440 and 1920 pixels. Screenshots and saved responses are private. Production assets are generated in frontend/dist. Use npm run preview for a local production preview after stopping the dev server.
 
 ## Limits and fallback
 
-The workspace covers one authorized document. The graph is bounded and the comparison is historical. Generation depends on provider availability. The known QA-028 path miss and keyword-mode comparison validation failure remain. The live hybrid power comparison included repeated statements and an extra unsupervised configuration. The UI preserves the returned wording.
+The workspace covers one authorized document. The graph is bounded and the comparison is historical. Generation depends on provider availability. The M11 live sample recovered the QA-028 path and passed the keyword comparison. The hybrid answer returned one claim per requested pair. The UI preserves the returned wording.
 
 To use the legacy interface, keep the API running and launch this command from the project root.
 

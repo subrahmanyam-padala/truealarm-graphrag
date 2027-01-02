@@ -1,7 +1,8 @@
 import { test, expect } from '@playwright/test'
 import { existsSync, readFileSync, writeFileSync, mkdirSync } from 'node:fs'
 import type { Answer } from '../src/api/client'
-test.skip(process.env.RUN_LIVE_QA !== '1', 'Opt in to Gemini generation')
+const replay = process.env.RUN_V2_REPLAY === '1'
+test.skip(!replay && process.env.RUN_LIVE_QA !== '1', 'Opt in to replay or Gemini generation')
 test('live QA and source navigation', async ({ page }) => {
   test.setTimeout(300000)
   const questions = [
@@ -12,6 +13,38 @@ test('live QA and source navigation', async ({ page }) => {
     'What is the price of 4098-9714?',
     'Do 2098-9739 and 2098-9737 refer to the same relay?',
   ]
+  if (replay) {
+    const { records }: { records: Record<string, { response: Required<Answer> }> } = JSON.parse(
+      readFileSync('../evaluation/results/v2/m11-after/live.json', 'utf8'),
+    )
+    for (const id of ['QA-007', 'QA-015', 'QA-024', 'QA-029', 'QA-017', 'QA-028', 'QA-038', 'QA-034', 'QA-036']) {
+      const body = records['hybrid/' + id].response
+      expect(body.retrieval_mode).toBe('hybrid')
+      await page.route('**/api/ask', (route) => {
+        expect(route.request().postDataJSON().question).toBe(body.question)
+        return route.fulfill({ json: body })
+      }, { times: 1 })
+      await page.goto('/assistant')
+      const input = page.getByRole('textbox', { name: 'Question' })
+      await input.fill(body.question)
+      await input.press('Enter')
+      const card = page.locator('.answer').last()
+      await expect(card.locator('.answer-text')).toHaveText(body.answer)
+      await expect(card.locator('.path')).toHaveCount(body.graph_paths.length)
+      await expect(card.locator(':scope > .citations .citation')).toHaveCount(body.citations.length)
+      if (id === 'QA-015') {
+        await card.getByRole('link', { name: /Page 4/ }).first().click()
+        await expect(page.getByText('Page 4 of 6')).toBeVisible()
+        await expect(page.locator('.pdf canvas')).toBeVisible()
+        await page.getByLabel('Next page').click()
+        await expect(page.getByText('Page 5 of 6')).toBeVisible()
+        await page.getByRole('link', { name: 'AI Assistant' }).click()
+      }
+      await page.getByRole('button', { name: 'New chat' }).click()
+      await expect(page.locator('.answer')).toHaveCount(0)
+    }
+    return
+  }
   const file = 'screenshots/qa-results.json'
   mkdirSync('screenshots', { recursive: true })
   const saved: Record<string, Answer> = existsSync(file)

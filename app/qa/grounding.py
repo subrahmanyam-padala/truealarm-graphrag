@@ -9,6 +9,7 @@ from app.graph.models import RelationshipType as R
 from app.retrieval.context_builder import estimate
 from app.retrieval.keyword_search import tokens
 from app.retrieval.models import GraphPath, QueryIntent as Intent
+from app.retrieval.query_analyzer import relay_power_comparison
 from .models import AnswerStatus, Citation, ServiceError
 
 INJECTION = re.compile(
@@ -233,6 +234,93 @@ def _ambiguity(g, result):
     return False
 
 
+def _power_claim(scope, members, value, details):
+    """Render one scoped claim from an observed supply statement and its rating."""
+    if value.casefold() == "no separate power required":
+        requirement = "does not require separate power"
+    elif value.casefold().startswith("requires separate "):
+        requirement = value.replace("requires separate ", "requires a separate ") + " supply"
+    else:
+        return None
+    text = f"The {' + '.join(members)} {scope.lower()} configuration {requirement}."
+    for name, rating in details.items():
+        text += f" {name}: {rating}."
+    return text
+
+
+def _complete_comparison(g, q, groups):
+    covered = {sku for pair in groups for sku in pair}
+    if len(groups) < 2 or not set(q.products) <= covered:
+        return None
+    for option in groups.values():
+        g.add(option, True)
+    return g
+
+
+def _compare_power(g, q, paths, entities):
+    by_scope = {}
+    for path, fact in paths:
+        if fact.predicate == R.SPEC and len(fact.members) == 2:
+            spec = entities[fact.object].specification
+            by_scope.setdefault(fact.subject, {})[spec.name] = (path, fact, spec.original_value)
+    groups = {}
+    for group in by_scope.values():
+        if "Separate power" not in group:
+            continue
+        path, fact, value = group["Separate power"]
+        members = tuple(sorted(fact.members, key=lambda sku: entities[sku].category != "SensorBase"))
+        details = {}
+        support = [path]
+        for name in ("Externally supplied relay coil voltage", "Power"):
+            if name in group:
+                extra, _, rating = group[name]
+                support.append(extra)
+                details[name] = rating
+        wording = _power_claim(fact.subject_scope, members, value, details)
+        if not wording or members in groups:
+            return None
+        groups[members] = _option(support, [wording])
+    return _complete_comparison(g, q, groups)
+
+
+def _source_power(g, q, chunks):
+    """Use only retrieved headings, pair-specific clauses and matching table rows."""
+    groups = {}
+    for alias, citation in g.citations.items():
+        if citation.table_number:
+            continue
+        heading, *lines = g.excerpts[alias].splitlines()
+        if not re.match(r"^supervised relay bases\b", heading, re.I):
+            continue
+        if "UnsupervisedRelay" in q.categories and "SupervisedRelay" not in q.categories:
+            continue
+        for line in lines:
+            members = tuple(skus(line))
+            if len(members) != 2 or (q.products and not set(members) <= set(q.products)):
+                continue
+            match = re.search(r"relay,\s*(requires separate .+|no separate power required)\s*$", line, re.I)
+            if not match or members in groups or "unsupervised" in line.lower():
+                continue
+            refs = [citation.evidence_id]
+            details = {}
+            for other in g.citations.values():
+                if not other.table_number:
+                    continue
+                row = chunks[other.evidence_id]
+                title = row.metadata.get("title", "")
+                values = row.metadata.get("values", {})
+                name = values.get("Specification")
+                if (set(skus(title)) == set(members) and "supervised remote relay" in title.lower()
+                        and name in ("Power", "Externally supplied relay coil voltage")
+                        and values.get("Rating")):
+                    details[name] = values["Rating"]
+                    refs.append(other.evidence_id)
+            wording = _power_claim("Supervised relay", members, match[1], details)
+            if wording:
+                groups[members] = Option([wording], refs)
+    return _complete_comparison(g, q, groups)
+
+
 def prepare(engine, result):
     if result.status == "retrieval_failed":
         raise ServiceError("retrieval_failed")
@@ -250,6 +338,12 @@ def prepare(engine, result):
         if not paths:
             return g if _ambiguity(g, result) else None
         g.status = AnswerStatus.CONFLICT
+    if relay_power_comparison(q):
+        if paths:
+            return _compare_power(g, q, paths, engine.graph.entities)
+        if result.facts:
+            return None
+        return _source_power(g, q, engine.chunks)
     if not paths:
         if result.facts or q.intent == Intent.MULTI_HOP:
             return None
@@ -304,33 +398,6 @@ def prepare(engine, result):
             wording = source_lines[0] if source_lines else re.sub(r"^[^\w]+", "", restriction).rstrip(".") + "."
             g.add(_option(group, [wording]), True)
         return g
-
-    if q.intent == Intent.COMPARISON and "power" in q.specifications:
-        by_scope = {}
-        for path, fact in paths:
-            if fact.predicate != R.SPEC or len(fact.members) != 2:
-                continue
-            spec = entities[fact.object].specification
-            by_scope.setdefault(fact.subject, {})[spec.name] = (path, fact, spec.original_value)
-        if len(by_scope) > 1 and all("Separate power" in group for group in by_scope.values()):
-            for group in by_scope.values():
-                path, fact, value = group["Separate power"]
-                members = sorted(fact.members, key=lambda sku: entities[sku].category != "SensorBase")
-                if value.casefold() == "no separate power required":
-                    requirement = "does not require separate power"
-                elif value.casefold().startswith("requires separate "):
-                    requirement = value.replace("requires separate ", "requires a separate ") + " supply"
-                else:
-                    requirement = "has the documented power requirement: " + value
-                sentence = f"The {' + '.join(members)} {fact.subject_scope.lower()} configuration {requirement}."
-                support = [path]
-                for name in ("Externally supplied relay coil voltage", "Power"):
-                    if name in group:
-                        extra, _, rating = group[name]
-                        support.append(extra)
-                        sentence += f" {name}: {rating}."
-                g.add(_option(support, [sentence]), True)
-            return g
 
     for path, f in paths:
         conditions = list(

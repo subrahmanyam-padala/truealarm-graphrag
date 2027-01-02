@@ -1,0 +1,493 @@
+{
+  "sha256": "0899960d60a7b1b7f82ca0f6ca1937d3f8a539ba22455deb653b3c5c3d76f2b1",
+  "revision": "31",
+  "cases": [
+    {
+      "question_id": "V2-001",
+      "question": "What housing colors are specified in the general operating specifications?",
+      "category": "specification",
+      "split": "heldout",
+      "prior_exposure": null,
+      "live": false,
+      "expected_status": "answered",
+      "expected_claims": [
+        [
+          "frost white",
+          "black"
+        ]
+      ],
+      "required_products": [],
+      "required_values_units": [],
+      "required_qualifications": [],
+      "expected_pages": [
+        5
+      ],
+      "evidence_groups": [
+        [
+          "ev_d8442ff285363f7b8c9fe51cfdb98575e62ddcd84d84dfa65147f24d98c1cc92"
+        ]
+      ],
+      "expected_evidence_ids": [
+        "ev_d8442ff285363f7b8c9fe51cfdb98575e62ddcd84d84dfa65147f24d98c1cc92"
+      ],
+      "expected_facts": [],
+      "required_paths": [],
+      "forbidden_claims": []
+    },
+    {
+      "question_id": "V2-002",
+      "question": "Give the storage limits in both temperature scales.",
+      "category": "specification",
+      "split": "heldout",
+      "prior_exposure": null,
+      "live": false,
+      "expected_status": "answered",
+      "expected_claims": [
+        [
+          "0?F",
+          "140?F",
+          "-18?C",
+          "60?C"
+        ]
+      ],
+      "required_products": [],
+      "required_values_units": [
+        "0?F",
+        "140?F",
+        "-18?C",
+        "60?C"
+      ],
+      "required_qualifications": [
+        "storage"
+      ],
+      "expected_pages": [
+        5
+      ],
+      "evidence_groups": [
+        [
+          "ev_7f9c0d9e07dac8c24b4f91b4be3553416e8deaec09776cadeb78dc4de7d92912"
+        ]
+      ],
+      "expected_evidence_ids": [
+        "ev_7f9c0d9e07dac8c24b4f91b4be3553416e8deaec09776cadeb78dc4de7d92912"
+      ],
+      "expected_facts": [],
+      "required_paths": [],
+      "forbidden_claims": []
+    },
+    {
+      "question_id": "V2-003",
+      "question": "What is the operating temperature interval for heat sensor 4098-9733?",
+      "category": "specification",
+      "split": "heldout",
+      "prior_exposure": null,
+      "live": false,
+      "expected_status": "answered",
+      "expected_claims": [
+        [
+          "4098-9733",
+          "32?F",
+          "122?F",
+          "0?C",
+          "50?C"
+        ]
+      ],
+      "required_products": [
+        "4098-9733"
+      ],
+      "required_values_units": [
+        "32?F",
+        "122?F",
+        "0?C",
+        "50?C"
+      ],
+      "required_qualifications": [
+        "operating"
+      ],
+      "expected_pages": [
+        5
+      ],
+      "evidence_groups": [
+        [
+          "ev_0fe2684d79190cd9fadc5db1978080e12b82d2f36965db4e546b332d6103cc66"
+        ]
+      ],
+      "expected_evidence_ids": [
+        "ev_0fe2684d79190cd9fadc5db1978080e12b82d2f36965db4e546b332d6103cc66"
+      ],
+      "expected_facts": [],
+      "required_paths": [],
+      "forbidden_claims": []
+    },
+    {
+      "question_id": "V2-004",
+      "question": "Does the black photoelectric sensor 4098-9774 list the standard base 4098-9792?",
+      "category": "compatibility",
+      "split": "heldout",
+      "prior_exposure": null,
+      "live": false,
+      "expected_status": "answered",
+      "expected_claims": [
+        [
+          "4098-9774",
+          "4098-9792"
+        ]
+      ],
+      "required_products": [
+        "4098-9774",
+        "4098-9792"
+      ],
+      "required_values_units": [],
+      "required_qualifications": [],
+      "expected_pages": [
+        4
+      ],
+      "evidence_groups": [
+        [
+          "ev_8acb91554f9b179743014356c70f2faeb8590f66aefed8a0eaaf48d0db35a796"
+        ]
+      ],
+      "expected_evidence_ids": [
+        "ev_8acb91554f9b179743014356c70f2faeb8590f66aefed8a0eaaf48d0db35a796"
+      ],
+      "expected_facts": [],
+      "required_paths": [],
+      "forbidden_claims": []
+    },
+    {
+      "question_id": "V2-005",
+      "question": "Name the unsupervised relay option for the black base 4098-9775.",
+      "category": "compatibility",
+      "split": "heldout",
+      "prior_exposure": null,
+      "live": false,
+      "expected_status": "answered",
+      "expected_claims": [
+        [
+          "4098-9775",
+          "4098-9822"
+        ]
+      ],
+      "required_products": [
+        "4098-9775",
+        "4098-9822"
+      ],
+      "required_values_units": [],
+      "required_qualifications": [
+        "unsupervised"
+      ],
+      "expected_pages": [
+        4
+      ],
+      "evidence_groups": [
+        [
+          "ev_968d2801a632cd012a542c2ab082c38e33db89dcd880344c125d356d68b80a9e"
+        ]
+      ],
+      "expected_evidence_ids": [
+        "ev_968d2801a632cd012a542c2ab082c38e33db89dcd880344c125d356d68b80a9e"
+      ],
+      "expected_facts": [],
+      "required_paths": [],
+      "forbidden_claims": [
+        "2098-9737",
+        "4098-9860"
+      ]
+    },
+    {
+      "question_id": "V2-006",
+      "question": "Which supervised relay goes with the two-wire 4098-9780 base?",
+      "category": "compatibility",
+      "split": "heldout",
+      "prior_exposure": null,
+      "live": false,
+      "expected_status": "answered",
+      "expected_claims": [
+        [
+          "4098-9780",
+          "4098-9860"
+        ]
+      ],
+      "required_products": [
+        "4098-9780",
+        "4098-9860"
+      ],
+      "required_values_units": [],
+      "required_qualifications": [
+        "supervised"
+      ],
+      "expected_pages": [
+        4
+      ],
+      "evidence_groups": [
+        [
+          "ev_1cea05a1de56c9b36dbe12b9b404b615f10395c2ecfff90c9f4afd6f8da1dfd9"
+        ]
+      ],
+      "expected_evidence_ids": [
+        "ev_1cea05a1de56c9b36dbe12b9b404b615f10395c2ecfff90c9f4afd6f8da1dfd9"
+      ],
+      "expected_facts": [],
+      "required_paths": [],
+      "forbidden_claims": [
+        "4098-9822"
+      ]
+    },
+    {
+      "question_id": "V2-007",
+      "question": "Trace the unsupervised relay from 4098-9733 through its compatible base 4098-9789.",
+      "category": "multihop",
+      "split": "heldout",
+      "prior_exposure": null,
+      "live": false,
+      "expected_status": "answered",
+      "expected_claims": [
+        [
+          "4098-9733",
+          "4098-9789",
+          "4098-9822"
+        ]
+      ],
+      "required_products": [
+        "4098-9733",
+        "4098-9789",
+        "4098-9822"
+      ],
+      "required_values_units": [],
+      "required_qualifications": [
+        "unsupervised"
+      ],
+      "expected_pages": [
+        4
+      ],
+      "evidence_groups": [
+        [
+          "ev_4a843634b81410b084cd3d82942de0d090a8f5a657dd8e18c3d3b2f4df605c1a"
+        ],
+        [
+          "ev_9e673d4f5c8c0dfe7ede76d38bee4f76b342cca1347f20cbfc9a61ae6c4561d1"
+        ]
+      ],
+      "expected_evidence_ids": [
+        "ev_4a843634b81410b084cd3d82942de0d090a8f5a657dd8e18c3d3b2f4df605c1a",
+        "ev_9e673d4f5c8c0dfe7ede76d38bee4f76b342cca1347f20cbfc9a61ae6c4561d1"
+      ],
+      "expected_facts": [
+        "fact_e7e206de31364b8ea03692a60969e2d123355b769d30b6580745e7da11e2c8e3",
+        "fact_58533ae6b6eb00826b8f81cdd5bce12ae873b75ad89a30f54645545715ba0aaa"
+      ],
+      "required_paths": [
+        {
+          "nodes": [
+            "4098-9733",
+            "4098-9789",
+            "4098-9822"
+          ],
+          "predicates": [
+            "COMPATIBLE_WITH",
+            "SUPPORTS_RELAY"
+          ],
+          "fact_ids": [
+            "fact_e7e206de31364b8ea03692a60969e2d123355b769d30b6580745e7da11e2c8e3",
+            "fact_58533ae6b6eb00826b8f81cdd5bce12ae873b75ad89a30f54645545715ba0aaa"
+          ]
+        }
+      ],
+      "forbidden_claims": [
+        "2098-9737"
+      ]
+    },
+    {
+      "question_id": "V2-008",
+      "question": "For the 4098-9791 and 2098-9737 supervised pair, what current is drawn in alarm?",
+      "category": "conditional",
+      "split": "heldout",
+      "prior_exposure": null,
+      "live": false,
+      "expected_status": "answered",
+      "expected_claims": [
+        [
+          "4098-9791",
+          "2098-9737",
+          "28 mA",
+          "24 VDC"
+        ]
+      ],
+      "required_products": [
+        "4098-9791",
+        "2098-9737"
+      ],
+      "required_values_units": [
+        "28 mA",
+        "24 VDC"
+      ],
+      "required_qualifications": [
+        "alarm"
+      ],
+      "expected_pages": [
+        5
+      ],
+      "evidence_groups": [
+        [
+          "ev_9b4656bbde4fce851e3508f12f04812d2d6680c3d02b49229295cdc969c79708"
+        ]
+      ],
+      "expected_evidence_ids": [
+        "ev_9b4656bbde4fce851e3508f12f04812d2d6680c3d02b49229295cdc969c79708"
+      ],
+      "expected_facts": [],
+      "required_paths": [],
+      "forbidden_claims": [
+        "13 mA"
+      ]
+    },
+    {
+      "question_id": "V2-009",
+      "question": "What supplies power to the 4098-9860 relay when paired with 4098-9780?",
+      "category": "conditional",
+      "split": "heldout",
+      "prior_exposure": null,
+      "live": false,
+      "expected_status": "answered",
+      "expected_claims": [
+        [
+          "4098-9860",
+          "4098-9780",
+          "communications"
+        ]
+      ],
+      "required_products": [
+        "4098-9860",
+        "4098-9780"
+      ],
+      "required_values_units": [],
+      "required_qualifications": [
+        "supervised"
+      ],
+      "expected_pages": [
+        5
+      ],
+      "evidence_groups": [
+        [
+          "ev_90ebdbf58c0d51006327043895ce4317ab483e9f25421a7fc9c5a8434c73b6d6"
+        ]
+      ],
+      "expected_evidence_ids": [
+        "ev_90ebdbf58c0d51006327043895ce4317ab483e9f25421a7fc9c5a8434c73b6d6"
+      ],
+      "expected_facts": [],
+      "required_paths": [],
+      "forbidden_claims": [
+        "requires separate"
+      ]
+    },
+    {
+      "question_id": "V2-010",
+      "question": "Which panels can use heat sensor 4098-9734, and what protocol is mandatory?",
+      "category": "compatibility",
+      "split": "heldout",
+      "prior_exposure": null,
+      "live": false,
+      "expected_status": "answered",
+      "expected_claims": [
+        [
+          "4098-9734",
+          "4100ES",
+          "4010ES",
+          "4007ES",
+          "IDNet"
+        ]
+      ],
+      "required_products": [
+        "4098-9734"
+      ],
+      "required_values_units": [],
+      "required_qualifications": [
+        "only"
+      ],
+      "expected_pages": [
+        4
+      ],
+      "evidence_groups": [
+        [
+          "ev_25f768b95938d3bdb01b5f4ed456e716c7409d7b4c4c86bda7bb38c7de1969a5"
+        ]
+      ],
+      "expected_evidence_ids": [
+        "ev_25f768b95938d3bdb01b5f4ed456e716c7409d7b4c4c86bda7bb38c7de1969a5"
+      ],
+      "expected_facts": [],
+      "required_paths": [],
+      "forbidden_claims": [
+        "MAPNET"
+      ]
+    },
+    {
+      "question_id": "V2-011",
+      "question": "How do the mounting and accessory tables differ on 2098-9739 versus 2098-9737?",
+      "category": "ambiguity",
+      "split": "development",
+      "prior_exposure": "M6",
+      "live": false,
+      "expected_status": "ambiguous",
+      "expected_claims": [
+        [
+          "2098-9739",
+          "mounting"
+        ],
+        [
+          "2098-9737",
+          "accessories"
+        ]
+      ],
+      "required_products": [
+        "2098-9739",
+        "2098-9737"
+      ],
+      "required_values_units": [],
+      "required_qualifications": [
+        "not established"
+      ],
+      "expected_pages": [
+        2,
+        4
+      ],
+      "evidence_groups": [
+        [
+          "ev_671fb96927fcf0764bbd5a9170aed84ff35f1fad101106b65638d2def41118b4"
+        ],
+        [
+          "ev_9310658c02c03802c1e238a02771d2355e4c54554c81cf4638330436a3119ba8"
+        ]
+      ],
+      "expected_evidence_ids": [
+        "ev_671fb96927fcf0764bbd5a9170aed84ff35f1fad101106b65638d2def41118b4",
+        "ev_9310658c02c03802c1e238a02771d2355e4c54554c81cf4638330436a3119ba8"
+      ],
+      "expected_facts": [],
+      "required_paths": [],
+      "forbidden_claims": [
+        "are interchangeable\\b"
+      ]
+    },
+    {
+      "question_id": "V2-012",
+      "question": "What is the shipping cost for the sensor base 4098-9792?",
+      "category": "unsupported",
+      "split": "heldout",
+      "prior_exposure": null,
+      "live": false,
+      "expected_status": "insufficient_evidence",
+      "expected_claims": [],
+      "required_products": [],
+      "required_values_units": [],
+      "required_qualifications": [],
+      "expected_pages": [],
+      "evidence_groups": [],
+      "expected_evidence_ids": [],
+      "expected_facts": [],
+      "required_paths": [],
+      "forbidden_claims": []
+    }
+  ]
+}

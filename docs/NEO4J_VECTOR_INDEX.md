@@ -87,7 +87,7 @@ $env:RUN_GRAPH_TESTS = '1'
 .\.venv\Scripts\python.exe -m evaluation.qa_runner report --run m9
 ```
 
-The paired comparison requires the V1 index. It writes comparison.json under evaluation/results/v2. The separate API evaluation uses the current backend. The [evaluation report](EVALUATION_REPORT.md) records the measured results. For the 40-question set, vector recall was 51.90% and hybrid recall was 92.38% for both backends. Native median vector latency was 65.08 ms versus 37.81 ms for exact search.
+The paired comparison requires the V1 index. It writes comparison.json under evaluation/results/v2. The separate API evaluation uses the current backend. The [evaluation report](EVALUATION_REPORT.md) records the measured results. In the historical M9 run for the 40-question set, vector recall was 51.90% and hybrid recall was 92.38% for both backends. Native median vector latency was 65.08 ms versus 37.81 ms for exact search.
 
 ## Final live QA acceptance · 2 January 2027
 
@@ -103,7 +103,7 @@ The V2 API on port 8001 reported retrieval_ready=true and qa_ready=true with the
 
 The PDF digest matched revision 31. All 10 claims were checked against the original pages. All 16 citation entries matched the stored and retrieved evidence, including 12 unique IDs. The six relay paths were checked edge by edge against verified graph facts. The private record is evaluation/results/v2/acceptance.json.
 
-QA-028 still misses the configuration-to-coil-voltage path in graph and hybrid retrieval. The earlier keyword-mode comparison validation failure remains unresolved. The successful hybrid power comparison addresses separate supply requirements.
+At M9, graph and hybrid missed QA-028 and the keyword comparison failed validation. The [M11 evaluation](EVALUATION_REPORT.md) records the corrected path and one successful live comparison in each mode. The V2 integration test verified all 64 self-matches, an idempotent second migration and the full graph projection. The stored vectors matched the V1 NumPy vectors exactly.
 
 ## Rollback and limits
 

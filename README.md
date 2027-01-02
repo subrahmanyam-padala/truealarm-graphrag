@@ -105,11 +105,23 @@ See [request and response examples](docs/API_REFERENCE.md).
 
 ## Evaluation
 
-### Milestone 9 paired retrieval
+The [final V2 report](docs/V2_FINAL_REPORT.md) documents the design, verification and remaining limits. The [evaluation report](docs/EVALUATION_REPORT.md) includes per-mode results and the live citation review.
+
+| Recall@8 | Vector | Keyword | Graph | Hybrid |
+| --- | ---: | ---: | ---: | ---: |
+| M10 regression baseline | 51.90% | 95.48% | 86.67% | 92.38% |
+| M11, same 40 questions | 51.90% | 96.43% | 89.52% | 95.24% |
+| 12 additional questions | 59.09% | 95.45% | 100% | 100% |
+
+Graph and hybrid recovered all five required paths. The bounded live sample returned seven correct technical answers, one ambiguity response and two abstentions. All 20 citation entries matched the original source. The sample covers one PDF. The same-code comparison found higher median vector latency for Neo4j than for NumPy on 64 records.
+
+### Historical evaluations
+
+#### Milestone 9 paired retrieval
 
 Each backend ran all 40 questions in all four modes. Both reached 51.90% vector recall and 92.38% hybrid recall at eight. Median vector latency rose from 37.81 ms to 65.08 ms and hybrid from 41.48 ms to 64.83 ms. The [comparison](docs/EVALUATION_REPORT.md) includes the split results and ranking changes. The following V1 results are historical.
 
-### Historical Milestone 4 retrieval benchmark
+#### Historical Milestone 4 retrieval benchmark
 
 30 questions per mode. The dashboard uses this benchmark. Median times measure retrieval only.
 
@@ -120,7 +132,7 @@ Each backend ran all 40 questions in all four modes. Both reached 51.90% vector 
 | MRR | 0.5679 | 0.8809 | 1.0000 | 1.0000 |
 | Median latency (ms) | 28.71 | 1.52 | 1.82 | 45.79 |
 
-### Milestone 7 baseline
+#### Milestone 7 baseline
 
 The reviewed set contains 18 development and 22 held-out questions. All 40 ran in four modes for 160 retrieval calls. The 35 questions with evidence targets contribute to hit, recall and MRR. A hit needs one relevant item in the first eight. Recall measures the fraction of expected evidence found. MRR averages the reciprocal rank of the first match.
 
@@ -133,7 +145,7 @@ The reviewed set contains 18 development and 22 held-out questions. All 40 ran i
 
 The 40 live calls covered ten questions per mode. Accuracy counts complete answers on seven answerable cases. The other three test ambiguity, missing information and prompt injection. Keyword had the highest recall in both retrieval benchmarks. Graph and hybrid tied on answer accuracy below the proposed 90% target. These results apply to this datasheet and sample.
 
-After targeted fixes, six fresh hybrid checks passed and eight of nine regression checks passed. The keyword relay comparison still failed validation. See the [evaluation report](docs/EVALUATION_REPORT.md).
+After the M7 fixes, six fresh hybrid checks passed and eight of nine regression checks passed. The keyword comparison failed in that run and passed in the M11 live sample. See the [evaluation report](docs/EVALUATION_REPORT.md).
 
 ## Tests and limitations
 
@@ -142,7 +154,7 @@ After targeted fixes, six fresh hybrid checks passed and eight of nine regressio
 .\.venv\Scripts\python.exe -m evaluation.qa_runner offline
 ```
 
-The V2 offline suite passed **155 tests** with ten integration tests deselected. Five selected integration tests passed separately. Use the [Windows temporary directory procedure](docs/SETUP_GUIDE.md) if pytest encounters access errors. Dataset validation requires the local source and graph plan.
+The final offline suite passed **161 tests** in both the working and clean Python environments. Eight local integration tests passed and two optional paid checks were skipped. Lint, strict TypeScript, nine component tests, nine mocked browser tests, one live workspace test, one saved-response replay and the production build passed. Use the [Windows temporary directory procedure](docs/SETUP_GUIDE.md) if pytest encounters access errors. Dataset validation requires the local source and graph plan.
 
 The V1 live humidity check passed. The direct relay question retrieved evidence in all four modes but the hybrid generation failed validation in the V1 smoke check. The source discrepancy between 2098-9739 and 2098-9737 remains unresolved. Image-only details, provider availability and the small single-document sample limit coverage. Future work includes better comparison grounding, more independently reviewed manuals and targeted tests for incomplete citation groups.
 
@@ -159,13 +171,13 @@ The V1 live humidity check passed. The direct relay question retrieved evidence 
 | docs/ | Technical guides, reports and verification history |
 | data/ | Local inputs and generated records |
 
-Read the [technical report](docs/PROJECT_REPORT.md), [interview guide](docs/INTERVIEW_GUIDE.md), [build history](docs/BUILD_STATE.md) and [submission checklist](docs/SUBMISSION_CHECKLIST.md).
+Read the [final V2 report](docs/V2_FINAL_REPORT.md), [original V1 report](docs/PROJECT_REPORT.md) and [build history](docs/BUILD_STATE.md).
 
 ## Roadmap
 
 - Milestone 9 completed the Neo4j vector migration.
 - Milestone 10 introduced the [React and TypeScript workspace](docs/REACT_FRONTEND.md) with [Streamlit as the legacy fallback](docs/FRONTEND_GUIDE.md).
-- Milestone 11 is planned for final regression testing, evaluation and documentation.
+- Milestone 11 completed the local prototype verification and documentation.
 
 Future options include cross-encoder reranking, advanced document processing, OCR, multiple documents and version management, additional embedding evaluation, authentication and deployment.
 

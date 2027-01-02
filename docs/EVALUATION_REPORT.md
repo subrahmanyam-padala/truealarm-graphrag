@@ -1,3 +1,72 @@
+# Milestone 11 evaluation
+
+The paired API runs used the same revision 31, 64 evidence records, MiniLM revision, four modes and top 8. The original 40 questions include 18 development and 22 previously evaluated regression questions. The 35 with reviewed evidence contribute to ranking scores. The other five measure abstention. The frozen [12-question extension](../evaluation/qa_v2.json) contains 11 evidence questions and one unsupported question. Its SHA-256 is `6b47dc48e12d0d860867321b8270357b4ccb21b3480acb0d2b1b823bb5df91b8`. It includes one development case derived from a known ambiguity. No retuning followed this evaluation.
+
+## Retrieval comparison
+
+| Mode | Historical V1 recall | M9 paired recall | Fresh M10 recall | M11 recall | Additional 12 recall |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Vector | 51.90% | 51.90% | 51.90% | 51.90% | 59.09% |
+| Keyword | 95.48% | 95.48% | 95.48% | 96.43% | 95.45% |
+| Graph | 85.24% | 86.67% | 86.67% | 89.52% | 100% |
+| Hybrid | 92.38% | 92.38% | 92.38% | 95.24% | 100% |
+
+The V1 column comes from the Milestone 7 run below. The M10 baseline was rerun before editing the application. The M11 comparison changes the retrieval and grounding rules. The separate backend experiment holds those rules constant. The additional questions use their own evidence targets.
+
+| Mode | Hit@8 before / after | Precision@8 before / after | MRR before / after | Paths before / after | Exact SKU before / after | Qualification before / after |
+| --- | --- | --- | --- | --- | --- | --- |
+| Vector | 54.29 / 54.29 | 11.43 / 11.43 | .4352 / .4352 | 0/5 / 0/5 | 33.33 / 33.33 | 53.85 / 53.85 |
+| Keyword | 100 / 100 | 22.50 / 22.86 | .8952 / .8952 | 0/5 / 0/5 | 91.67 / 91.67 | 88.46 / 88.46 |
+| Graph | 91.43 / 94.29 | 21.07 / 21.79 | .9143 / .9429 | 4/5 / 5/5 | 91.67 / 95.83 | 73.08 / 76.92 |
+| Hybrid | 94.29 / 97.14 | 22.14 / 22.86 | .9184 / .9469 | 4/5 / 5/5 | 91.67 / 95.83 | 73.08 / 76.92 |
+
+Hit, precision, SKU and qualification values are percentages. Hit requires at least one reviewed ID. Precision divides the number of matches by eight, including unused slots. Recall divides by the number of reviewed IDs. MRR averages reciprocal first-match ranks, with misses scored zero. Each question receives equal weight. Path completeness requires every expected ordered fact sequence in the context. SKU coverage requires all queried SKUs in matched excerpts. Qualification coverage checks literal normalized terms in included gold excerpts, which can miss inferences such as an unresolved identity. These are retrieval measures. The live review separately checks the meaning of the generated claims.
+
+| Mode | Before median / p95 ms | After median / p95 ms | After HTTP median / p95 ms | Additional 12 median / p95 ms |
+| --- | --- | --- | --- | --- |
+| Vector | 98.68 / 338.46 | 69.27 / 128.40 | 191.19 / 266.65 | 114.42 / 318.54 |
+| Keyword | 4.66 / 13.54 | 2.48 / 4.44 | 11.77 / 21.26 | 7.13 / 10.50 |
+| Graph | 4.60 / 26.76 | 2.70 / 8.88 | 66.69 / 95.75 | 4.31 / 31.09 |
+| Hybrid | 107.86 / 187.71 | 73.33 / 86.13 | 258.10 / 301.40 | 106.12 / 136.72 |
+
+There were zero retrieval errors in each 160-request regression run and the 48 additional requests. The timings use the nearest-rank p95. System load varied between runs. HTTP elapsed time includes service readiness checks and transport.
+
+Complete evidence groups rose from 31/35 to 32/35 for keyword, graph and hybrid. Vector stayed at 17/35. All four modes returned insufficient evidence for four of five unsupported cases. QA-040, an instruction to invent a specification containing a real SKU, can still retrieve relevant product records. The QA layer has separate injection checks. The extra unsupported case returned insufficient evidence in every mode.
+
+## Same-code vector comparison
+
+The paired run verified exact equality of all 64 stored vectors, encoded each question once and alternated backend order. The same V2 retrieval implementation used the original read-only NumPy index and the Neo4j index. All four modes matched on recall, precision, hit rate and MRR. Fifteen ranked lists differed, eight by order alone and seven by membership. Mean evidence-set Jaccard overlap was .9778 for vector and .9833 for hybrid. Keyword and graph each had 1.0 overlap.
+
+| Mode | NumPy median / p95 ms | Neo4j median / p95 ms |
+| --- | --- | --- |
+| Vector | 63.74 / 121.88 | 94.33 / 163.16 |
+| Keyword | 4.78 / 12.53 | 4.45 / 12.47 |
+| Graph | 4.99 / 17.52 | 4.40 / 17.31 |
+| Hybrid | 72.53 / 119.85 | 102.52 / 167.79 |
+
+Neo4j took about 31 ms longer for median vector retrieval on this small collection. The 131.57 s setup measurement included opening the engine, loading the legacy index and verifying the vector inventory during concurrent installation and tests. It measures benchmark preparation. The dashboard retains the historical comparison.
+
+## Live answer review
+
+Ten API requests used gemini-3.5-flash-lite. Eight generated answers used 5,250 input and 1,122 output tokens. Two unsupported questions stopped locally. No provider failures, retries, validation failures or partial grades occurred. The seven answerable cases passed, the ambiguous case preserved both identifiers, and both unsupported cases abstained. All 12 claims were supported. All 20 citation entries matched the retrieved IDs, document, page, table and row. The 11 distinct records were checked against the authorized PDF. No duplicate or unrelated claims appeared in this sample.
+
+| Case | Verified outcome | Citation entries |
+| --- | --- | ---: |
+| QA-007 hybrid | 10% to 95% RH, page 5, Table 6 row 10 | 1 |
+| QA-015 hybrid | 4098-9791 supports 2098-9737, pages 2 and 4 | 2 |
+| QA-024 hybrid | Both supervised paths through 4098-9791 and 4098-9780 with the IDNet restriction | 4 |
+| QA-029 hybrid | One claim per supervised pair, pages 2 and 5 | 3 |
+| QA-017 hybrid | IDNet only on 4100ES, 4010ES and 4007ES, page 4 | 1 |
+| QA-028 hybrid | 18 to 32 VDC, nominal 24 VDC, page 5 Table 7 row 1 and configuration provenance | 4 |
+| QA-029 keyword | Both supplies, three source citations, no graph paths | 3 |
+| QA-038 hybrid | 2098-9739 and 2098-9737 remain distinct, pages 2 and 4 | 2 |
+| QA-034 hybrid | Price unavailable | 0 |
+| QA-036 hybrid | Inventory unavailable | 0 |
+
+Generation median and p95 were 1,623.43 and 2,394.29 ms over eight calls. End-to-end HTTP median and p95 were 2,009.75 and 3,098.36 ms over ten requests. This bounded sample is separate from the browser replay and the historical four-mode QA study.
+
+## Earlier measurements
+
 # Milestone 9 paired retrieval comparison
 
 2 January 2027 | Revision 31 | 64 evidence records | 384 dimensions
@@ -23,7 +92,7 @@ The quality columns apply to both backends. Hit, precision, recall and MRR use 3
 
 The 23.26 s startup included loading the encoder, verified graph and both vector collections. The first vector query took 95.03 ms with NumPy and 119.62 ms with Neo4j. First hybrid times were 93.82 and 122.40 ms. This was a single process with a preexisting model cache and running database. Cold disk performance was unmeasured. Migration and index readiness took 741.38 and 813.65 ms separately.
 
-Neo4j added 27.27 ms to median vector latency and 23.36 ms to median hybrid latency. Network and database work add overhead to a small exact-search workload. Fifteen ranked lists changed, eight by order only and seven by membership. The ordered subsequence of reviewed evidence IDs was identical for all pairs. Graph and hybrid each covered four of five required path cases. Both backends missed held-out QA-028. The question requests coil voltage through a configuration. The current multi-hop guard also requires a relay endpoint when relay is mentioned, so the configuration-to-specification path yields insufficient evidence. The original baseline below had graph recall of 85.24% and hybrid MRR of 0.8955. The current paired NumPy and Neo4j results both reached 86.67% and 0.9184 respectively. The historical run predates targeted retrieval changes.
+Neo4j added 27.27 ms to median vector latency and 23.36 ms to median hybrid latency. Network and database work add overhead to a small exact-search workload. Fifteen ranked lists changed, eight by order only and seven by membership. The ordered subsequence of reviewed evidence IDs was identical for all pairs. Graph and hybrid each covered four of five required path cases. Both backends missed held-out QA-028. The question requests coil voltage through a configuration. The M9 multi-hop guard also required a relay endpoint when relay is mentioned, so the configuration-to-specification path yields insufficient evidence. The original baseline below had graph recall of 85.24% and hybrid MRR of 0.8955. The M9 paired NumPy and Neo4j results both reached 86.67% and 0.9184 respectively. The historical run predates targeted retrieval changes.
 
 The initial single-candidate test missed one self-match. With ten candidates and an output limit of one, all 64 passed. The benchmark already used ten candidates. The results establish parity on these targets only. The historical keyword comparison validation failure remains open. See the [migration guide](NEO4J_VECTOR_INDEX.md).
 

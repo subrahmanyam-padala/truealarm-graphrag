@@ -22,7 +22,7 @@ from .models import (
     RetrievedEvidence,
     QueryIntent as I,
 )
-from .query_analyzer import analyze
+from .query_analyzer import analyze, relay_power_comparison
 from .ranker import rank
 from .vector_index import VectorIndex
 from .neo4j_vector import Neo4jVectorIndex
@@ -96,7 +96,11 @@ class RetrievalEngine:
                     vector = self.index.search_vector(query_vector, s.vector_top_k)
                 diagnostics.vector_candidates = len(vector)
             if mode in (M.KEYWORD, M.HYBRID):
-                keyword = self.keyword.search(q.normalized, s.keyword_top_k)
+                query = q.normalized
+                if mode == M.KEYWORD and relay_power_comparison(q):
+                    # A supply requirement can be indexed as coil voltage.
+                    query += " coil voltage"
+                keyword = self.keyword.search(query, s.keyword_top_k)
                 diagnostics.keyword_candidates = len(keyword)
             q.unknown_products = sorted(set(q.products) - self.known)
             if use_graph:
@@ -230,6 +234,7 @@ class RetrievalEngine:
         ):
             relay_request = (
                 R.RELAY in q.relationships
+                and not (q.intent == I.MULTI_HOP and R.SPEC in q.relationships)
                 and not q.controls
                 and R.ACCESSORY not in q.relationships
             )

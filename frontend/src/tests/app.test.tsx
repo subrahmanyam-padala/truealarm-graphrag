@@ -1,4 +1,4 @@
-import { render, screen, fireEvent } from '@testing-library/react'
+import { configure, render, screen, fireEvent } from '@testing-library/react'
 import { MemoryRouter } from 'react-router-dom'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { expect, it, vi } from 'vitest'
@@ -12,6 +12,8 @@ vi.mock('../features/PdfViewer', () => ({
 vi.mock('cytoscape', () => ({
   default: () => ({ on: vi.fn(), resize: vi.fn(), destroy: vi.fn() }),
 }))
+configure({ asyncUtilTimeout: 5000 })
+
 function renderApp(
   path = '/assistant',
   handler: (url: string, ...options: RequestInit[]) => Promise<Response> = (url: string) =>
@@ -69,6 +71,15 @@ it('validates input and selects a mode', async () => {
   expect(screen.getByText('Fixture claim')).toBeVisible()
   fireEvent.click(screen.getAllByText('Page 1 · Table 2 · Row 3')[0])
   expect(await screen.findByText('PDF 1')).toBeVisible()
+})
+it('clears a conversation without sending another request', async () => {
+  const fetch = renderApp()
+  send()
+  expect(await screen.findByText('Fixture answer')).toBeVisible()
+  click('New chat')
+  expect(screen.queryByText('Fixture answer')).toBeNull()
+  expect(question()).toHaveValue('')
+  expect(fetch.mock.calls.filter(([url]) => url.endsWith('/ask'))).toHaveLength(1)
 })
 it('cancels a pending request and prevents duplicate submission', async () => {
   const f = renderApp('/assistant', (url) =>

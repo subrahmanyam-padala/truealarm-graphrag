@@ -7,6 +7,7 @@ from itertools import chain
 from app.graph.models import RelationshipType as R, EntityType as E
 from .keyword_search import tokens
 from .models import GraphPath, RetrievedFact, QueryIntent as I
+from .query_analyzer import relay_power_comparison
 
 
 @dataclass
@@ -112,6 +113,8 @@ class GraphRetriever:
                         continue
                     paths.append((f, end))
         candidates = []
+        power = relay_power_comparison(q)
+        scoped_spec = q.intent == I.MULTI_HOP and R.SPEC in q.relationships
         for steps in paths:
             last = steps[-1]
             left, right = self.endpoints(last.fact_id)
@@ -128,6 +131,21 @@ class GraphRetriever:
                 if "operating" in terms and "ul" in words and "ul" not in terms:
                     continue
             nodes = {steps[0].subject, last.subject, last.object, *last.members}
+            if scoped_spec:
+                if (len(steps) != 2 or steps[0].predicate != R.CONFIG
+                        or last.predicate != R.SPEC
+                        or not products.issubset(nodes)
+                        or not set(tokens(right.specification.name)) & set(tokens(" ".join(q.specifications)))):
+                    continue
+            if power:
+                if (last.predicate != R.SPEC or left.entity_type != E.CONFIG
+                        or len(last.members) != 2
+                        or right.specification.name not in (
+                            "Separate power", "Power", "Externally supplied relay coil voltage"
+                        )):
+                    continue
+                if products and not set(last.members) <= products:
+                    continue
             if products and not products.intersection(nodes):
                 continue
             if named and not named.intersection(nodes):
@@ -198,6 +216,7 @@ class GraphRetriever:
             if (
                 R.RELAY in q.relationships
                 and q.intent == I.MULTI_HOP
+                and not scoped_spec
                 and last.predicate != R.RELAY
             ):
                 continue
@@ -276,6 +295,16 @@ class GraphRetriever:
         candidates.sort(key=lambda c: (-c.score, c.path.fact_ids))
         if not candidates:
             return []
+        if power:
+            # A configuration can be reached from either member. Keep one route
+            # per fact, preferring the base as the starting point.
+            selected = {}
+            for candidate in candidates:
+                fact = candidate.facts[-1]
+                previous = selected.get(fact.fact_id)
+                if previous is None or self.entities[candidate.facts[0].subject].category == "SensorBase":
+                    selected[fact.fact_id] = candidate
+            return list(selected.values())[:max_paths]
         # Keep close alternatives including opposing polarities for the same pair.
         focused = [c for c in candidates if c.facts[-1].predicate in q.relationships]
         if focused:

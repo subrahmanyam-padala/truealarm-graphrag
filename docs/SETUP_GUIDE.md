@@ -123,7 +123,56 @@ $env:PYTHONUTF8 = '1'
 .\.venv\Scripts\python.exe -m pytest -q --tb=short -m "not integration" --basetemp (Join-Path $qaTemp.FullName 'suite')
 ```
 
-The ten integration tests are opt-in and can require external services. For the benchmark, keep the API running. Use a new run name for a new experiment. The historical retrieval script creates the local dashboard records. It writes to evaluation/results/v2. The original V1 records stay in their original locations. The Milestone 7 runner validates the reviewed set and measures all four modes.
+With V2 running, run the eight local integration tests in a fresh PowerShell. The MiniLM comparison test requires the original read-only V1 NumPy index. On a V2-only installation omit RUN_EMBEDDING_TESTS. Leave RUN_GEMINI_TESTS and RUN_QA_GEMINI_TESTS unset to skip the two optional paid checks.
+
+```powershell
+$env:RUN_V2_TESTS='1'
+$env:RUN_PDF_TESTS='1'
+$env:RUN_GRAPH_TESTS='1'
+$env:RUN_NEO4J_TESTS='1'
+$env:RUN_RETRIEVAL_TESTS='1'
+$env:RUN_EMBEDDING_TESTS='1'
+$qaTemp = New-Item -ItemType Directory -Path (Join-Path (Resolve-Path .venv).Path ("qa-" + [guid]::NewGuid().ToString("N")))
+$env:TEMP = $qaTemp.FullName
+$env:TMP = $qaTemp.FullName
+$env:PYTHONUTF8 = '1'
+.\.venv\Scripts\python.exe -m pytest -q --tb=short -m "integration" --basetemp (Join-Path $qaTemp.FullName 'suite')
+```
+
+Run the final evaluation from the root. Use a fresh run name when changing the dataset or implementation. The report command reads saved responses.
+
+```powershell
+$python = ".\.venv\Scripts\python.exe"
+& $python -m evaluation.qa_runner retrieve --run m11-after
+& $python -m evaluation.qa_runner report --run m11-after
+& $python -m evaluation.qa_runner retrieve --dataset v2 --run m11-fresh
+& $python -m evaluation.qa_runner report --dataset v2 --run m11-fresh
+```
+
+Only with permission and sufficient Gemini quota, run the bounded ten-case sample. This reuses its checkpoint. A provider failure stops the sample.
+
+```powershell
+& $python -m evaluation.v2_live --run m11-after
+& $python -m evaluation.qa_runner report --run m11-after
+```
+
+Use a separate shell in frontend for lint, strict TypeScript, Vitest, the build and browser checks. Install Chrome for Playwright. The last flag replays the local M11 checkpoint and requires the saved live sample.
+
+```powershell
+Set-Location frontend
+npm ci
+npm run lint
+npm run typecheck
+npm run test
+npm run build
+$env:RUN_LIVE_V2 = '1'
+$env:RUN_V2_REPLAY = '1'
+npm run e2e
+```
+
+### Historical evaluation commands
+
+ For the benchmark, keep the API running. Use a new run name for a new experiment. The historical retrieval script creates the local dashboard records. It writes to evaluation/results/v2. The original V1 records stay in their original locations. The Milestone 7 runner validates the reviewed set and measures all four modes.
 
 ```powershell
 $python = ".\.venv\Scripts\python.exe"

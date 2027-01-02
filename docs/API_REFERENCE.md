@@ -4,6 +4,8 @@ FastAPI binds to the configured loopback host and port. Open `/docs` for the
 generated request and response schemas. The API has no login or conversation
 state and is intended for the local development environment.
 
+The [V2 report](V2_FINAL_REPORT.md) describes the verified workflows. In keyword mode, relay power comparisons cite the matching source clauses and rows without graph paths. Invalid PDF IDs return HTTP 404. A changed source digest returns HTTP 409. Oversized questions and invalid modes return HTTP 422.
+
 ## GET /
 
 No parameters. Returns ServiceInfo with name, version, docs and health links. This illustrative response uses the default service name.

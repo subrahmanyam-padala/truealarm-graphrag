@@ -2,6 +2,8 @@
 
 ## Architecture at a glance
 
+Neo4j Community stores the graph and 384-dimensional MiniLM vectors together. FastAPI loads verified facts into a bounded traversal snapshot. The explicit NumPy comparison uses the same vectors. React is the primary V2 client. See the [final report](V2_FINAL_REPORT.md) for the measured backend tradeoffs.
+
 The indexing scripts publish local artifacts. FastAPI loads the checked graph snapshot, the keyword corpus and the vector index. React calls the API through a local Vite proxy. The Streamlit fallback reads local page images.
 
 ```mermaid

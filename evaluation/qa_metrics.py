@@ -62,7 +62,7 @@ def cases_by_id(cases):
 
 def retrieval_summary(scores, records, k):
     summary = {}
-    for key in ("hit","precision","recall","mrr","paths","complete","abstention"):
+    for key in ("hit","precision","recall","mrr","paths","complete","abstention","sku","qualifications"):
         values = [s[key] for s in scores if key in s]
         if values:
             summary[key] = {"mean":round(mean(values),6),"sum":round(sum(values),6),"n":len(values)}
@@ -74,6 +74,12 @@ def retrieval_summary(scores, records, k):
     summary["gold_ids"] = sum(s.get("gold",0) for s in scores)
     summary["slots"] = k*sum("hit" in s for s in scores)
     summary["observed"] = len(records)
+    summary["failures"] = sum("error" in r for r in records)
+    summary["failure_rate"] = rate(summary["failures"], len(records))
+    wall = sorted(r["wall_ms"] for r in records if "wall_ms" in r)
+    if wall:
+        summary["wall_median_ms"] = round(median(wall), 3)
+        summary["wall_p95_ms"] = wall[ceil(.95*len(wall))-1]
     return summary
 
 
@@ -100,7 +106,7 @@ def report(directory, data, chunks, plan, gold_hash):
                     (split=="all" or cases[r["question_id"]]["split"]==split)]
             results = [retrieval(cases[r["question_id"]],r,k) for r in rows]
             metrics["retrieval"][mode+"/"+split] = retrieval_summary(results,rows,k)
-        planned = [c for c in cases.values() if c["live"]]
+        planned = [c for c in cases.values() if targets is not None or (live and c["live"])]
         if targets is not None:
             planned = [c for c in planned if mode+"/"+c["question_id"] in targets]
         rows = [r for r in live.values() if r["mode"]==mode]

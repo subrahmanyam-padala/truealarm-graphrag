@@ -189,7 +189,7 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("kind", choices=["offline","retrieve","live","report"])
     parser.add_argument("--mode", choices=MODES, nargs="+", default=MODES)
-    parser.add_argument("--dataset", choices=["main", "fresh"], default="main")
+    parser.add_argument("--dataset", choices=["main", "fresh", "v2"], default="main")
     parser.add_argument("--case", nargs="+")
     parser.add_argument("--category", nargs="+")
     parser.add_argument("--split", choices=["development","heldout"])
@@ -200,7 +200,7 @@ def main():
     if not re.fullmatch(r"[A-Za-z0-9_-]{1,32}", args.run) or (args.limit is not None and args.limit < 1):
         parser.error("Invalid run name or sample size")
     settings = get_settings()
-    dataset = GOLD if args.dataset == "main" else ROOT / "qa_fresh.json"
+    dataset = GOLD if args.dataset == "main" else ROOT / f"qa_{args.dataset}.json"
     data, chunks, plan, gold_hash = load(settings, dataset)
     directory = OUT / args.run
     if args.kind == "offline":

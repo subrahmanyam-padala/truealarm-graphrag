@@ -33,6 +33,12 @@ CATEGORY_TERMS = {
 }
 
 
+def relay_power_comparison(q: QueryAnalysis) -> bool:
+    return (q.intent == I.COMPARISON and "power" in q.specifications
+            and (R.RELAY in q.relationships or len(q.products) >= 4) and not {"current", "spacing"} & set(q.specifications)
+            and "limited" not in q.concepts)
+
+
 def analyze(question: str) -> QueryAnalysis:
     normalized = canonical(question)
     lower = normalized.casefold()
@@ -82,7 +88,9 @@ def analyze(question: str) -> QueryAnalysis:
         intent = I.UNKNOWN
     elif re.search(r"compar|difference|\bvs\b|versus", lower):
         intent = I.COMPARISON
-    elif "relay" in lower and re.search(r"through|via|compatible bases|two.hop", lower):
+    elif ("relay" in lower or "configuration" in lower) and re.search(
+        r"through|via|compatible bases|two.hop", lower
+    ):
         intent = I.MULTI_HOP
     elif re.search(r"incompatib|not compatible|cannot|exclusion", lower) or (
         "2120 CDT" in controls and R.COMPATIBLE in predicates and products

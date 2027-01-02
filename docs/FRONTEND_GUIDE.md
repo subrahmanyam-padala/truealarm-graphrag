@@ -1,6 +1,6 @@
 # Legacy Streamlit frontend
 
-The [React workspace](REACT_FRONTEND.md) is the primary V2 interface. Use this guide for the Streamlit fallback on port 8502.
+The M11 live fallback check loaded System Overview and compared all four modes in Retrieval Lab using the V2 API. The [React workspace](REACT_FRONTEND.md) is the primary V2 interface. Use this guide for the Streamlit fallback on port 8502.
 
 Run the UI locally with the existing PDF, ingestion records, Neo4j graph and
 vector index. The [setup guide](../README.md) covers a new installation.

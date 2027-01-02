@@ -150,7 +150,12 @@ def test_duplicate_and_failed_publication(index, tmp_path, monkeypatch):
 )
 def test_live_embeddings():
     s = Settings()
+    s.require_v2()
     index = open_index(s, select_document(s, None))
+    # Read the original generation as a comparison oracle only.
+    from app.config import ROOT
+    index.folder = ROOT / "data" / "indexes" / index.source.document_id
+    index.marker = index.folder / "index_manifest.json"
     marker = index.load()
     assert marker.count == 64 and index.vectors.shape == (64, 384)
     assert index.encoder.model is Encoder(s).model

@@ -1,6 +1,8 @@
-﻿# TrueAlarm GraphRAG technical report
+# TrueAlarm GraphRAG technical report
 
 Padala Naga Subrahmanyam · 24 December 2026 · Independent assessment
+
+This report describes the original V1 assessment. The [final V2 report](V2_FINAL_REPORT.md) covers the Neo4j vector migration, React workspace, corrected retrieval and final verification.
 
 ## Executive summary
 

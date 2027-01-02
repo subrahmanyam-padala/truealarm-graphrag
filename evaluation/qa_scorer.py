@@ -41,6 +41,14 @@ def retrieval(case, row, k):
     context = json.loads(result.get("context") or "{}")
     included = set(context.get("source_excerpts", {})) | set(context.get("ambiguous_excerpts", {}))
     score["complete"] = int(all(included.intersection(g) for g in case["evidence_groups"]))
+    excerpts = {**context.get("source_excerpts", {}), **context.get("ambiguous_excerpts", {})}
+    products = set(skus(case["question"]))
+    if products:
+        found = {sku for ref in matches for sku in skus(excerpts.get(ref, {}).get("text", ""))}
+        score["sku"] = int(products <= found)
+    if case["required_qualifications"]:
+        basis = " ".join(excerpts[ref]["text"] for ref in gold & included)
+        score["qualifications"] = int(all(contains(basis, term) for term in case["required_qualifications"]))
     if case["required_paths"]:
         score["paths"] = int(all(path["fact_ids"] in context.get("observed_paths", [])
                                 for path in case["required_paths"]))
@@ -60,6 +68,27 @@ def supported_claim(claim, plan, chunks, valid):
     facts = claim["fact_ids"]
     links = set()
     if not facts:
+        # A source-only comparison binds a specific pair to its supply line
+        # and optional table rating, without creating graph facts.
+        if "supervised relay configuration" in text.lower() and len(skus(text)) == 2:
+            pair = set(skus(text))
+            for ref in refs & valid:
+                chunk = chunks[ref]
+                if chunk.table_number:
+                    title = chunk.metadata.get("title", "")
+                    values = chunk.metadata.get("values", {})
+                    if (set(skus(title)) == pair and "supervised remote relay" in title.lower()
+                            and values.get("Rating") and contains(text, values["Rating"])):
+                        links.add(ref)
+                elif chunk.text.lower().startswith("supervised relay bases"):
+                    for line in chunk.text.splitlines():
+                        if set(skus(line)) != pair or "unsupervised" in line.lower():
+                            continue
+                        if ("no separate power required" in line.lower() and contains(text, "no separate power")
+                                or "requires separate " in line.lower() and "requires a separate " in text.lower()
+                                and contains(text, line.split("requires separate ", 1)[1])):
+                            links.add(ref)
+            return links == refs and any(not chunks[k].table_number for k in links), links
         for ref in refs & valid:
             chunk = chunks[ref]
             if text == chunk.text or (not chunk.table_number and text in chunk.text.split("\n\n")):
@@ -118,6 +147,9 @@ def score(case, row, plan, chunks, retrieved):
     text = result["answer"]
     valid = {c["evidence_id"] for c in cited if valid_citation(c, chunks, retrieved)}
     out.update(claims=len(claims),citations=len(cited),valid=len(valid))
+    out["duplicates"] = len(claims) - len({normalized(c["text"]) for c in claims})
+    out["unrelated"] = sum(bool(set(skus(c["text"])) - set(case.get("required_products", [])))
+                           for c in claims) if case.get("required_products") else 0
     if status == "insufficient_evidence":
         clean = not claims and not cited and not result["graph_paths"] and result["validation"] == "abstained"
         out["grade"] = ("correct_abstention" if expected == status else "incorrect_abstention") if clean else "incorrect"

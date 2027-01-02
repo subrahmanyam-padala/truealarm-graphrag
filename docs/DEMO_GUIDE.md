@@ -1,6 +1,6 @@
 # Live technical interview demonstration
 
-Allow eight minutes. Use the authorized local PDF and a configured Gemini account. Keep the browser on the application and the report. The final smoke check showed that retrieval can succeed even when generation fails, so keep Retrieval Lab available.
+Allow eight minutes. Use the authorized local PDF and a configured Gemini account. Keep the browser on the application and the report. The historical V1 smoke check showed that retrieval can succeed even when generation fails, so keep Retrieval Lab available.
 
 Start Docker Desktop. From the project root, use three PowerShell terminals.
 
@@ -26,7 +26,7 @@ npm run dev
 
 Open [the assistant](http://127.0.0.1:5173) and [Swagger](http://127.0.0.1:8001/docs).
 
-Confirm the backend is online and select Hybrid GraphRAG. Check the model and revision. If the dashboard has no saved benchmark, run `.\.venv\Scripts\python.exe -m evaluation.compare_vectors` before the interview.
+Run `Invoke-RestMethod http://127.0.0.1:8001/health` and check retrieval_ready and qa_ready. Open Swagger to inspect the request schemas. Confirm the backend is online and select Hybrid GraphRAG. Check the model and revision. If the dashboard has no saved benchmark, run `.\.venv\Scripts\python.exe -m evaluation.compare_vectors` before the interview.
 
 ## 1. Introduction · 30 seconds
 
@@ -60,6 +60,8 @@ Ask **Compare the documented power requirements of the two supervised relay conf
 
 Check that 4098-9791 with 2098-9737 requires separate 24 VDC power. The 4098-9780 and 4098-9860 combination draws power from communications and requires no separate supply. “The graph attaches the requirement to the configuration. I check that the answer keeps each condition with the correct pair.”
 
+For the configuration path, ask **Through the supervised relay configuration for 4098-9791, what external coil voltage is specified?** Follow the two edges to the rating on page 5, Table 7, row 1. The range is 18 to 32 VDC with a nominal 24 VDC.
+
 ## 7. Unsupported question · 25 seconds
 
 Ask **What is the price of 4098-9714?** Show the insufficient-evidence response. “The document lacks pricing, so the assistant abstains.”
@@ -74,8 +76,8 @@ In Retrieval Lab enter the direct relay question and click Compare all four. Che
 
 ## 10. Evaluation · 55 seconds
 
-Open System Overview for build counts and historical retrieval results. Then open the [evaluation report](EVALUATION_REPORT.md). “The dashboard shows the 40-question V2 comparison. The earlier 30-question benchmark gave keyword 98.77% recall and graph and hybrid 97.53%. In the later 40-question test, keyword recall was 95.48% and hybrid recall was 92.38%. On seven answerable live questions per mode, vector scored three, keyword four, graph and hybrid six each. Six fresh hybrid checks passed separately. The V2 offline suite passed 155 tests with ten integration tests deselected.”
+Open System Overview for the historical comparison and graph totals. Use the [evaluation report](EVALUATION_REPORT.md) for final results. On the original 40 questions, hybrid recall rose from 92.38% to 95.24%. Graph and hybrid found all five required paths. The live sample produced seven correct technical answers, one ambiguity response and two abstentions. All 20 citation entries matched the source.
 
-## 11. Limitations and close · 35 seconds
+## 11. Limitations and close
 
-“The baseline fell short of the 90% target. The test covers one document and a small live sample. Keyword comparison still fails validation, the two source identifiers need clarification, and image-only details need review. Live answers depend on Gemini availability. My next step is to investigate missing citation groups and repeat the evaluation on independent manuals.”
+Explain that the results cover one revision. Image-only details need review. The two relay identifiers remain distinct, and live answers depend on provider availability. For the backend and frontend test commands, use the [setup guide](SETUP_GUIDE.md) and [React guide](REACT_FRONTEND.md).
