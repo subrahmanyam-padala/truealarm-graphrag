@@ -2,22 +2,31 @@
 
 Allow eight minutes. Use the authorized local PDF and a configured Gemini account. Keep the browser on the application and the report. The final smoke check showed that retrieval can succeed even when generation fails, so keep Retrieval Lab available.
 
-Start Docker Desktop. From the project root, start Neo4j and the API in terminal 1.
+Start Docker Desktop. From the project root, use three PowerShell terminals.
 
-```powershell
+Terminal 1
+
+~~~powershell
 docker compose --env-file .env.v2 -f docker-compose.v2.yml up -d --wait --wait-timeout 180 neo4j
+~~~
+
+Terminal 2
+
+~~~powershell
 .\.venv\Scripts\python.exe -m app.main
-```
+~~~
 
-After API startup, run Streamlit in terminal 2.
+Terminal 3
 
-```powershell
-.\.venv\Scripts\python.exe -m streamlit run ui\streamlit_app.py --server.address=127.0.0.1 --server.port=8502 --browser.gatherUsageStats=false
-```
+~~~powershell
+Set-Location frontend
+npm ci
+npm run dev
+~~~
 
-Open [the assistant](http://127.0.0.1:8502) and [Swagger](http://127.0.0.1:8001/docs).
+Open [the assistant](http://127.0.0.1:5173) and [Swagger](http://127.0.0.1:8001/docs).
 
-Confirm the backend is online and select Hybrid GraphRAG. Check the model and revision. If the dashboard has no saved benchmark, run `.\.venv\Scripts\python.exe evaluation\evaluate_retrieval.py` before the interview.
+Confirm the backend is online and select Hybrid GraphRAG. Check the model and revision. If the dashboard has no saved benchmark, run `.\.venv\Scripts\python.exe -m evaluation.compare_vectors` before the interview.
 
 ## 1. Introduction · 30 seconds
 
@@ -25,17 +34,17 @@ Confirm the backend is online and select Hybrid GraphRAG. Check the model and re
 
 ## 2. Architecture · 50 seconds
 
-Open the [architecture diagrams](ARCHITECTURE.md). “Offline, I extract paragraphs and table rows, validate relationships and build the Neo4j graph and vector index. Online, FastAPI combines keyword, vector and graph rankings. Gemini selects supported claims and the backend checks the wording and citations before Streamlit displays them.”
+Open the [architecture diagrams](ARCHITECTURE.md). “Offline, I extract paragraphs and table rows, validate relationships and build the Neo4j graph and vector index. Online, FastAPI combines keyword, vector and graph rankings. Gemini selects supported claims and the backend checks the wording and citations before React displays them.”
 
 ## 3. Direct question · 40 seconds
 
 In AI Assistant ask **Which supervised relay is supported by 4098-9791?**
 
-The verified relationship is 4098-9791 → 2098-9737. Point to the SUPPORTS_RELAY edge and citations. If validation fails, show the diagnostics and use Retrieval Lab to inspect the same graph evidence. The final smoke run returned HTTP 502 on this question. For a successful answer example, ask **What is the general humidity range?** The final check returned 10% to 95% RH.
+The verified relationship is 4098-9791 → 2098-9737. Point to the SUPPORTS_RELAY edge and citations. If validation fails, show the diagnostics and use Retrieval Lab to inspect the same graph evidence. The historical V1 smoke run returned HTTP 502 on this question. For a successful answer example, ask **What is the general humidity range?** The V1 check returned 10% to 95% RH.
 
 ## 4. Source evidence · 40 seconds
 
-Expand the relay citation for page 4, Table 3, row 5, and compare it with page 2. If using the humidity example, open page 5, Table 6, row 10. In Document Explorer, locate the same record. “The backend gets the page and row from the local evidence record. I can verify the claim against the original page.”
+Open the relay citation for page 4, Table 3, row 5, and compare it with page 2. If using the humidity example, open page 5, Table 6, row 10. In Document Explorer, locate the same record. “The backend gets the page and row from the local evidence record. I can verify the claim against the original page.”
 
 ## 5. Multi-hop retrieval · 60 seconds
 
@@ -61,11 +70,11 @@ Ask **Do 2098-9739 and 2098-9737 refer to the same relay?** Open page 2, Table 1
 
 ## 9. Retrieval comparison · 60 seconds
 
-In Retrieval Lab enter the direct relay question and click Compare retrieval modes. Check the first evidence item, scores and latency for vector, keyword, graph and hybrid. “Keyword resolves exact identifiers. Vector matches similar wording. Graph shows the directed relationship. Hybrid combines the rankings. This comparison makes four retrieval calls without Gemini generation.”
+In Retrieval Lab enter the direct relay question and click Compare all four. Check the first evidence item, scores and latency for vector, keyword, graph and hybrid. “Keyword resolves exact identifiers. Vector matches similar wording. Graph shows the directed relationship. Hybrid combines the rankings. This comparison makes four retrieval calls without Gemini generation.”
 
 ## 10. Evaluation · 55 seconds
 
-Open System Overview for build counts and historical retrieval results. Then open the [evaluation report](EVALUATION_REPORT.md). “The historical 30-question benchmark gave keyword 98.77% recall and graph and hybrid 97.53%. In the later 40-question test, keyword recall was 95.48% and hybrid recall was 92.38%. On seven answerable live questions per mode, vector scored three, keyword four, graph and hybrid six each. Six fresh hybrid checks passed separately. The V2 offline suite passed 153 tests with ten integration tests deselected.”
+Open System Overview for build counts and historical retrieval results. Then open the [evaluation report](EVALUATION_REPORT.md). “The dashboard shows the 40-question V2 comparison. The earlier 30-question benchmark gave keyword 98.77% recall and graph and hybrid 97.53%. In the later 40-question test, keyword recall was 95.48% and hybrid recall was 92.38%. On seven answerable live questions per mode, vector scored three, keyword four, graph and hybrid six each. Six fresh hybrid checks passed separately. The V2 offline suite passed 155 tests with ten integration tests deselected.”
 
 ## 11. Limitations and close · 35 seconds
 

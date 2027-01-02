@@ -1,4 +1,6 @@
-# TrueAlarm GraphRAG frontend
+# Legacy Streamlit frontend
+
+The [React workspace](REACT_FRONTEND.md) is the primary V2 interface. Use this guide for the Streamlit fallback on port 8502.
 
 Run the UI locally with the existing PDF, ingestion records, Neo4j graph and
 vector index. The [setup guide](../README.md) covers a new installation.

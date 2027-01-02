@@ -29,6 +29,13 @@ dist/
 .pytest_cache/
 .pytest_tmp/
 /docs/screenshots/
+/frontend/node_modules/
+/frontend/dist/
+/frontend/test-results/
+/frontend/playwright-report/
+/frontend/blob-report/
+/frontend/screenshots/
+/frontend/.vite/
 pytest-cache-files-*/
 .mypy_cache/
 .ruff_cache/

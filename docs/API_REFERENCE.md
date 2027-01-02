@@ -87,6 +87,14 @@ Example Health response observed before the first live question in the final ses
 {"status":"healthy","application":"available","neo4j":"connected","source_ready":true,"vector_index_ready":true,"embedding_ready":true,"graph_ready":true,"gemini_configured":true,"gemini_model":"gemini-3.5-flash-lite","gemini_model_confirmed":true,"gemini_generation_verified":false,"gemini_last_error":null,"qa_ready":true}
 ```
 
+## Browser resources
+
+GET /document returns DocumentView with filename, revision, page and table counts, warnings and evidence records. Every SourceRecord carries the citation fields, section, text and content type. A missing or stale ingestion snapshot returns 503.
+
+GET /document/{document_id}/pdf accepts the exact logical ID from DocumentView. The server reads only PDF_PATH and verifies its SHA-256 before returning application/pdf with private no-store caching. Unknown IDs or missing files return 404. A mismatched file returns 409. The browser never supplies a filesystem path.
+
+GET /overview returns graph totals from the checked build report and historical per-mode recall, precision and median timings from evaluation/results/v2/comparison.json. Missing graph totals are null. Missing or invalid benchmark results yield an empty list. The browser checks /health separately.
+
 ## Errors
 
 | HTTP | Meaning |

@@ -87,13 +87,22 @@ For an existing installation, start Neo4j and inspect the graph and index before
 
 ## 4. Run the application
 
-In terminal 1, from the project root, run the API and wait for startup.
+Keep the V2 database running from terminal 1. In terminal 2, from the project root, run the API and wait for startup.
 
 ```powershell
 .\.venv\Scripts\python.exe -m app.main
 ```
 
-In terminal 2, check readiness and start Streamlit.
+In terminal 3, check readiness and start React. Install Node 22.20.0 and npm 10.9.3 for the verified setup.
+
+~~~powershell
+Invoke-RestMethod http://127.0.0.1:8001/health
+Set-Location frontend
+npm ci
+npm run dev
+~~~
+
+Open [React](http://127.0.0.1:5173). The [frontend guide](REACT_FRONTEND.md) covers the local proxy and tests. To use the legacy fallback, launch Streamlit from the root in a separate terminal.
 
 ```powershell
 Invoke-RestMethod http://127.0.0.1:8001/health
@@ -149,4 +158,4 @@ For the V2 integration suite and paired comparison, follow the [migration guide]
 
 ## 6. Stop
 
-Press Ctrl+C in the Streamlit and API terminals. From the root, run `docker compose --env-file .env.v2 -f docker-compose.v2.yml stop neo4j` to stop Neo4j while keeping the named volume.
+Press Ctrl+C in the frontend and API terminals. From the root, run `docker compose --env-file .env.v2 -f docker-compose.v2.yml stop neo4j` to stop Neo4j while keeping the named volume.

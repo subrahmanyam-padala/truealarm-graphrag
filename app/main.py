@@ -16,6 +16,7 @@ from app.graph.connection import Neo4jConnection
 from app.schemas import Health, ServiceInfo
 from app.runtime import Runtime
 from app.routes import router, service_error, invalid_request
+from app.workspace import router as workspace_router
 from app.qa.models import ServiceError
 from fastapi.exceptions import RequestValidationError
 
@@ -71,6 +72,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     )
 
     api.include_router(router)
+    api.include_router(workspace_router)
     api.add_exception_handler(ServiceError, service_error)
     api.add_exception_handler(RequestValidationError, invalid_request)
 

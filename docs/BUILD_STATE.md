@@ -1,5 +1,18 @@
 # Build state
 
+## Milestone 10 · React and TypeScript workspace
+
+**Verified on feature/graphrag-v2.** The clean starting commit was ad8767e. Main remained at 1fb6c4f. The [React guide](REACT_FRONTEND.md) covers the primary interface on port 5173. Streamlit remains available on 8502. V2 FastAPI on 8001 reported retrieval and QA ready, Neo4j vector search, 64 embeddings and all-MiniLM-L6-v2.
+
+- Added the frontend package and lockfile, generated OpenAPI types, a local Vite proxy, five responsive views, component tests and browser tests. The new read-only routes in app/workspace.py expose the authorized document, hash-checked PDF and graph totals with historical retrieval metrics. The original retrieval pipeline and V1 data were left intact.
+- The Python baseline passed 153 tests with ten deselected. With the new document and overview tests, 155 passed with ten deselected and one Starlette TestClient deprecation warning. Lint, strict TypeScript, eight Vitest component tests and the Vite production build passed.
+- Nine mocked Playwright checks passed in Chrome, including navigation, outage handling, themes and all five views at 360, 390, 768, 1024, 1440 and 1920 pixels. The separate live browser check passed with a filtered relay graph, four retrieval results, the historical comparison charts and PDF zoom. The Streamlit health endpoint returned ok.
+- Six live hybrid requests returned HTTP 200. Four technical answers, one price abstention and one ambiguous SKU response rendered successfully. The relay citation opened page 4 and the viewer advanced to page 5. The heat sensor answer returned six directed paths and the IDNet restriction. The control-unit answer included 4100ES, 4010ES and 4007ES. The ambiguity response kept the two identifiers distinct. All 21 citation entries matched local evidence and the paths matched stored facts. A later browser replay used the six saved responses to verify exact citation labels without further provider calls.
+- The power answer included the required 24 VDC and communications supply distinctions, but repeated statements and included an extra unsupervised relay configuration. The UI rendered the backend response verbatim. QA-028 and the historical keyword comparison validation issue remain open.
+- Local screenshots and QA results are under frontend/screenshots. Git excludes these files, credentials, the PDF, generated data, dependencies and build outputs. The visible-file scan found no configured secret values. Changes remain unstaged and uncommitted.
+
+Milestone 11 is planned for regression testing, evaluation and documentation.
+
 ## Milestone 9 final QA acceptance · 2 January 2027
 
 **Accepted on feature/graphrag-v2.** The earlier migration entry describes the initial retrieval-only profile. For final acceptance, the existing Gemini credential was configured in the ignored .env.v2 and the V2 API restarted on port 8001. Health confirmed gemini-3.5-flash-lite, Neo4j, 64 indexed evidence records, retrieval_ready=true and qa_ready=true.

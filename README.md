@@ -15,7 +15,7 @@ flowchart LR
     P["PDF"] --> E["Text and table evidence"]
     E --> G["Validated facts in Neo4j"]
     E --> I["Neo4j vector index and BM25"]
-    U["Streamlit"] --> A["FastAPI"]
+    U["React"] --> A["FastAPI"]
     A --> R["Query analysis and retrieval"]
     G --> R
     I --> R
@@ -28,7 +28,7 @@ flowchart LR
 
 **Offline indexing.** PyMuPDF and pdfplumber extract six pages and nine logical tables. The 21 narrative chunks and 43 table rows form 64 evidence records. Rules extract entities and qualified facts. Optional Gemini Helium extraction proposed 31 statements in the recorded build. Four matched rules, four were rejected and 23 await review. The graph stores 101 domain entities and 206 verified facts across 372 nodes and 1,422 relationships including provenance. Sentence Transformers encodes 384-dimensional vectors stored on Neo4j Evidence nodes for native cosine search.
 
-**Online questions.** FastAPI identifies SKUs and intent. Vector search finds similar wording, BM25 matches terms and graph traversal follows verified edges. Hybrid weighted reciprocal rank fusion gives graph ranks twice the weight of either text channel and adds an exact SKU bonus. The ranker reserves evidence for complete paths. Gemini 3.5 Flash-Lite selects approved claims. Pydantic and local checks enforce wording, source IDs and required claims before Streamlit displays the response.
+**Online questions.** FastAPI identifies SKUs and intent. Vector search finds similar wording, BM25 matches terms and graph traversal follows verified edges. Hybrid weighted reciprocal rank fusion gives graph ranks twice the weight of either text channel and adds an exact SKU bonus. The ranker reserves evidence for complete paths. Gemini 3.5 Flash-Lite selects approved claims. Pydantic and local checks enforce wording, source IDs and required claims before React displays the response.
 
 See the [full architecture and workflows](docs/ARCHITECTURE.md), [graph schema](docs/KNOWLEDGE_GRAPH_SCHEMA.md), [retrieval engine](docs/RETRIEVAL_ENGINE.md) and [answer generation](docs/ANSWER_GENERATION.md).
 
@@ -36,7 +36,7 @@ See the [full architecture and workflows](docs/ARCHITECTURE.md), [graph schema](
 
 V2 uses isolated Neo4j storage and .env.v2. Follow the [migration guide](docs/NEO4J_VECTOR_INDEX.md) for existing artifacts, or the setup guide for a fresh build. The default backend is Neo4j. NumPy remains available for explicit comparison and rollback.
 
-Use Windows PowerShell, Git, Python 3.12, Docker Desktop with Compose and an authorized copy of the PDF. Live answers require a Gemini key and permission to send selected evidence. The PDF, model cache, graph records, vectors and private evaluation outputs are excluded from Git.
+Use Windows PowerShell, Git, Python 3.12, Node 22.20, npm 10, Docker Desktop with Compose and an authorized copy of the PDF. Live answers require a Gemini key and permission to send selected evidence. The PDF, model cache, graph records, vectors and private evaluation outputs are excluded from Git.
 
 For a fresh checkout, follow the [complete setup guide](docs/SETUP_GUIDE.md). It covers dependency installation, credentials, the source checksum and reproduction. The core build sequence after setup is below.
 
@@ -52,20 +52,29 @@ docker compose --env-file .env.v2 -f docker-compose.v2.yml up -d --wait --wait-t
 
 ### Start an existing installation
 
-Start Docker Desktop. From the project root, start Neo4j and the API in terminal 1.
+Start Docker Desktop. From the project root, use three PowerShell terminals.
 
-```powershell
+Terminal 1
+
+~~~powershell
 docker compose --env-file .env.v2 -f docker-compose.v2.yml up -d --wait --wait-timeout 180 neo4j
+~~~
+
+Terminal 2
+
+~~~powershell
 .\.venv\Scripts\python.exe -m app.main
-```
+~~~
 
-After API startup, run Streamlit in terminal 2.
+Terminal 3
 
-```powershell
-.\.venv\Scripts\python.exe -m streamlit run ui\streamlit_app.py --server.address=127.0.0.1 --server.port=8502 --browser.gatherUsageStats=false
-```
+~~~powershell
+Set-Location frontend
+npm ci
+npm run dev
+~~~
 
-Open [the assistant](http://127.0.0.1:8502) and [Swagger](http://127.0.0.1:8001/docs).
+Open [the assistant](http://127.0.0.1:5173) and [Swagger](http://127.0.0.1:8001/docs).
 
 ## Explore the application
 
@@ -77,7 +86,7 @@ Open [the assistant](http://127.0.0.1:8502) and [Swagger](http://127.0.0.1:8001/
 | Document Explorer | Locate page 4, Table 3, row 5. |
 | System Overview | Check readiness, local counts and the saved historical benchmark. |
 
-Try “What is the price of 4098-9714?” to see abstention. The [live demonstration guide](docs/DEMO_GUIDE.md) replaces public screenshots because the local captures include source material. See the [frontend guide](docs/FRONTEND_GUIDE.md).
+Try “What is the price of 4098-9714?” to see abstention. The [live demonstration guide](docs/DEMO_GUIDE.md) replaces public screenshots because the local captures include source material. See the [React guide](docs/REACT_FRONTEND.md).
 
 ## API
 
@@ -88,6 +97,9 @@ Try “What is the price of 4098-9714?” to see abstention. The [live demonstra
 | POST /ask | Question, optional mode, validated claims and citations |
 | POST /retrieve | Query, optional mode and top_k, ranked evidence and paths |
 | GET /graph | Bounded directed facts, optionally filtered by SKU |
+| GET /document | Metadata and evidence for the indexed document |
+| GET /document/{document_id}/pdf | Hash-checked local PDF bytes |
+| GET /overview | Verified graph totals and historical comparison |
 
 See [request and response examples](docs/API_REFERENCE.md).
 
@@ -130,7 +142,7 @@ After targeted fixes, six fresh hybrid checks passed and eight of nine regressio
 .\.venv\Scripts\python.exe -m evaluation.qa_runner offline
 ```
 
-The V2 offline suite passed **153 tests** with ten integration tests deselected. Five selected integration tests passed separately. Use the [Windows temporary directory procedure](docs/SETUP_GUIDE.md) if pytest encounters access errors. Dataset validation requires the local source and graph plan.
+The V2 offline suite passed **155 tests** with ten integration tests deselected. Five selected integration tests passed separately. Use the [Windows temporary directory procedure](docs/SETUP_GUIDE.md) if pytest encounters access errors. Dataset validation requires the local source and graph plan.
 
 The V1 live humidity check passed. The direct relay question retrieved evidence in all four modes but the hybrid generation failed validation in the V1 smoke check. The source discrepancy between 2098-9739 and 2098-9737 remains unresolved. Image-only details, provider availability and the small single-document sample limit coverage. Future work includes better comparison grounding, more independently reviewed manuals and targeted tests for incomplete citation groups.
 
@@ -138,8 +150,9 @@ The V1 live humidity check passed. The direct relay question retrieved evidence 
 
 | Path | Contents |
 | --- | --- |
+| frontend/ | React workspace, OpenAPI types and browser tests |
 | app/ | FastAPI, ingestion, extraction, graph, retrieval and QA |
-| ui/ | Streamlit views and Plotly diagrams |
+| ui/ | Legacy Streamlit views and Plotly diagrams |
 | scripts/ | Setup, indexing and inspection tools |
 | evaluation/ | Reviewed questions, runners and scoring |
 | tests/ | Offline and opt-in integration tests |
@@ -147,6 +160,14 @@ The V1 live humidity check passed. The direct relay question retrieved evidence 
 | data/ | Local inputs and generated records |
 
 Read the [technical report](docs/PROJECT_REPORT.md), [interview guide](docs/INTERVIEW_GUIDE.md), [build history](docs/BUILD_STATE.md) and [submission checklist](docs/SUBMISSION_CHECKLIST.md).
+
+## Roadmap
+
+- Milestone 9 completed the Neo4j vector migration.
+- Milestone 10 introduced the [React and TypeScript workspace](docs/REACT_FRONTEND.md) with [Streamlit as the legacy fallback](docs/FRONTEND_GUIDE.md).
+- Milestone 11 is planned for final regression testing, evaluation and documentation.
+
+Future options include cross-encoder reranking, advanced document processing, OCR, multiple documents and version management, additional embedding evaluation, authentication and deployment.
 
 **Padala Naga Subrahmanyam** · [GitHub](https://github.com/subrahmanyam-padala) · [LinkedIn](https://linkedin.com/in/naga-subrahmanyam-padala)
 

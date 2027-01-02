@@ -2,7 +2,7 @@
 
 ## Architecture at a glance
 
-The indexing scripts publish local artifacts. FastAPI loads the checked graph snapshot, the keyword corpus and the vector index. Streamlit calls the API and reads local page images for citation inspection.
+The indexing scripts publish local artifacts. FastAPI loads the checked graph snapshot, the keyword corpus and the vector index. React calls the API through a local Vite proxy. The Streamlit fallback reads local page images.
 
 ```mermaid
 flowchart LR
@@ -17,7 +17,7 @@ flowchart LR
     S --> X["Neo4j Evidence vector index"]
     E --> B["BM25"]
     N --> G["Graph traversal"]
-    UI["Streamlit"] --> A["FastAPI"]
+    UI["React"] --> A["FastAPI"]
     A --> Q["Query analysis"]
     Q --> G
     Q --> B
@@ -62,7 +62,7 @@ flowchart LR
     C --> G["Gemini"]
     G --> V["Answer validation"]
     V --> S["Structured response"]
-    S --> UI["Streamlit"]
+    S --> UI["React"]
     C -->|Insufficient support| S
 ```
 
@@ -86,7 +86,8 @@ The dotted lines identify sources. The arrows describe observed directed facts. 
 ## Current runtime
 
 ```text
-Browser -> Streamlit (8502) -> FastAPI (8001) -> Neo4j Community (Bolt 7688)
+Browser -> React (5173) -> FastAPI (8001) -> Neo4j Community (Bolt 7688)
+Browser -> Streamlit fallback (8502) -> FastAPI (8001)
 Browser --------------------------------------> Neo4j Browser (7475)
 ```
 
@@ -252,7 +253,11 @@ attempts and image-only questions receive abstentions. These measures reduce
 unsupported output, though they cannot establish full semantic entailment.
 See [answer generation](ANSWER_GENERATION.md) and [API reference](API_REFERENCE.md).
 
-## Streamlit frontend
+## React frontend
+
+The [React workspace](REACT_FRONTEND.md) uses generated OpenAPI types and TanStack Query. The browser receives verified document metadata, evidence and a SHA-256 checked PDF through read-only routes. The overview reads the graph report and saved V2 comparison. Cytoscape renders bounded graph data. React-PDF and Recharts load on demand.
+
+## Streamlit fallback
 
 The [frontend guide](FRONTEND_GUIDE.md) describes the UI and its data sources.
 `ui/api_client.py` validates HTTP responses with the public Pydantic contracts.
